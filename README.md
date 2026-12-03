@@ -12,7 +12,7 @@ This repository publishes two SDKs from a shared codebase. Pick the one that mat
 | **skyflow-js** | PDB vault (v1 API) | `npm i skyflow-js` / `<script src="https://js.skyflow.com/v2/index.js">` | `import Skyflow from 'skyflow-js'` | [packages/skyflow-js/README.md](packages/skyflow-js/README.md) |
 | **skyflow-flowvault-js** | Flow vault (v2 API) | `npm i skyflow-flowvault-js` / `<script src="https://js.skyflow.com/flowvault/v1/index.js">` | `import Skyflow from 'skyflow-flowvault-js'` | [packages/skyflow-flowvault-js/README.md](packages/skyflow-flowvault-js/README.md) |
 
-Not sure which one you need? If you are an existing Skyflow JS customer, stay on **skyflow-js** — it is fully backward compatible. **skyflow-flowvault-js** is for Flow vaults; v1.x is Elements-only (no pure-JS, file, or 3DS APIs support yet).
+Not sure which one you need? If you are an existing Skyflow JS customer, stay on **skyflow-js** — it is fully backward compatible. **skyflow-flowvault-js** is for Flow vaults; v1.x is Elements-only, including file upload elements (no pure-JS, file render, or 3DS support yet).
 
 Both SDKs expose the same `Skyflow` global when loaded via script tag, so a single page must load only one of them. If you need both in one app, install both from npm and alias on import.
 
