@@ -4,7 +4,7 @@ Runnable samples for [`skyflow-flowvault-js`](../README.md), Skyflow's **Flow va
 
 Test the SDK by adding your `VAULT_ID`, `VAULT_URL`, and `SERVICE-ACCOUNT` details as the corresponding values in each sample.
 
-> **Note:** `skyflow-flowvault-js` v1.x is **Elements-only**. There are no pure-JS (`insert`/`get`/`delete`), file-upload, file-render, or 3DS samples here — those live in the [`skyflow-js` samples](../../skyflow-js/samples/README.md).
+> **Note:** `skyflow-flowvault-js` v1.x is **Elements-only**. There are no pure-JS (`insert`/`get`/`delete`), file-render, or 3DS samples here — those live in the [`skyflow-js` samples](../../skyflow-js/samples/README.md).
 
 ## Prerequisites
 -  A Skyflow account. If you don't have one, register for one on the [Try Skyflow](https://skyflow.com/try-skyflow) page.
