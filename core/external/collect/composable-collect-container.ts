@@ -117,6 +117,7 @@ abstract class CoreComposableCollectContainer<
     return new ComposableElement(
       elementName, this.eventEmitter, controllerIframeName,
       { ...this.metaData, type: input.type },
+      this.collectVariant,
     );
   };
 

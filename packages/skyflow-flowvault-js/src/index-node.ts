@@ -6,7 +6,8 @@ Copyright (c) 2025 Skyflow, Inc.
 // the element container/element classes, the shared variant-neutral enums/types
 // (re-exported from @core via ./utils/common and @core/constants), and the
 // public error class SkyflowError (= SkyflowFlowDBError). flowvault is
-// elements-only: no pure-JS request/response types, no 3DS, no file upload.
+// elements-only: no pure-JS request/response types, no 3DS. File elements
+// upload through FlowDB signed URLs; file render is not supported yet.
 import CoreCollectElement from '@core/external/collect/collect-element';
 import CoreComposableElement from './external/collect/compose-collect-element';
 import type { CollectElementUpdateOptions } from './utils/common';
@@ -16,6 +17,7 @@ import Skyflow from './skyflow';
 export {
   CollectElementInput,
   CollectElementOptions,
+  FileUploadOptions,
   CollectElementUpdateOptions,
   ICollectOptions as CollectOptions,
   IFlowDBUpsertOptions as UpsertOptions,
@@ -54,6 +56,11 @@ export {
   RevealResponse,
   RevealRecord,
   RevealRecordMetadata,
+  UploadFilesResponse,
+  FileUploadRecord,
+  FileUploadError,
+  FileUploadMetadata,
+  FileUploadStatus,
 } from './internal/internal-types';
 
 // flowDB's public ElementType (base only) is exported from ./utils/common above;
@@ -79,12 +86,9 @@ export const CollectElement = CoreCollectElement;
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export type CollectElement = CoreCollectElement<CollectElementUpdateOptions>;
 export const ComposableElement = CoreComposableElement;
-// flowDB is elements-only (no MULTI_FILE_INPUT), so the shared @core class's
-// uploadMultipleFiles() can only ever throw MULTI_FILE_NOT_SUPPORTED here. Hide
-// it from the published TYPE so it isn't dead file-API surface; the runtime value
-// stays the real @core class (instanceof preserved). See audit finding F5.
+// Includes uploadMultipleFiles() for MULTI_FILE_INPUT elements.
 // eslint-disable-next-line @typescript-eslint/no-redeclare
-export type ComposableElement = Omit<CoreComposableElement<CollectElementUpdateOptions>, 'uploadMultipleFiles'>;
+export type ComposableElement = CoreComposableElement<CollectElementUpdateOptions>;
 
 export { default as CollectContainer } from './external/collect/collect-container';
 export { default as ComposableContainer } from './external/collect/compose-collect-container';

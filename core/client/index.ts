@@ -30,6 +30,12 @@ export interface IClientRequest {
   | 'OPTIONS'
   | 'PATCH';
   url: string;
+  // Opt-in: resolve a successful response as { body, requestId } so the caller
+  // can report the x-request-id. Off by default; existing callers get the body.
+  withRequestId?: boolean;
+  // Opt-in: fail the request after this many milliseconds. Unset or 0 means no
+  // timeout (the default for every existing caller).
+  timeout?: number;
 }
 
 export interface SdkInfo {
@@ -87,6 +93,10 @@ class Client {
     }
 
     httpRequest.open(request.requestMethod, request.url);
+    // The existing ontimeout handler below rejects with the TIMEOUT error.
+    if (request.timeout && request.timeout > 0) {
+      httpRequest.timeout = request.timeout;
+    }
 
     if (request.headers) {
       const metaDataObject = getMetaObject(
@@ -163,10 +173,10 @@ class Client {
           }, [], true));
         }
       }
-      if (contentType && contentType.includes('application/json')) {
-        resolve(JSON.parse(httpRequest.response));
-      }
-      resolve(httpRequest.response);
+      const body = contentType && contentType.includes('application/json')
+        ? JSON.parse(httpRequest.response)
+        : httpRequest.response;
+      resolve(request.withRequestId ? { body, requestId } : body);
     };
 
     httpRequest.onerror = () => {

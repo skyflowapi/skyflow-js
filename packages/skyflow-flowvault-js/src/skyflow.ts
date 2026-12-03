@@ -12,9 +12,9 @@ Copyright (c) 2025 Skyflow, Inc.
 // flowvault is elements-only: it exposes ONLY the inherited element `container()`
 // factory (COLLECT / REVEAL / COMPOSABLE collect / COMPOSE_REVEAL) — no pure-JS
 // insert/detokenize/get/delete/update, no 3DS (per package-split §9 decisions).
-// COMPOSABLE collect has no file upload (flowDB has none). Its controller-frame
-// container is the shared `@core` base as-is, re-exported by
-// ./external/skyflow-container.
+// File elements upload through FlowDB signed URLs (COLLECT and COMPOSABLE
+// collect containers). The controller-frame container is the shared `@core`
+// base as-is, re-exported by ./external/skyflow-container.
 import Client from '@core/client';
 import BaseSkyflow from '@core/external/base-skyflow';
 import {
@@ -100,8 +100,8 @@ ComposableRevealContainer
     return SkyflowFlowDBError;
   }
 
-  // flowDB's ElementType (base only — no file elements). Overrides the removed
-  // @core base getter so the exposed enum matches flowDB's supported surface.
+  // flowDB's ElementType (base + file elements). Overrides the removed @core
+  // base getter so the exposed enum matches flowDB's supported surface.
   static get ElementType() {
     return ElementType;
   }

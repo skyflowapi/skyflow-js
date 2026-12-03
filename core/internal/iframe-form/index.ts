@@ -119,6 +119,21 @@ export default class IFrameFormElement extends EventEmitter {
 
   maxFileCount: number = 4;
 
+  // Caller-chosen upload name for a single-file element (flowvault's `fileName`
+  // option). Honored only when the frame sets allowCustomFileName, which
+  // skyflow-js never does.
+  customFileName?: string;
+
+  allowCustomFileName: boolean = false;
+
+  // flowvault's `stripImageMetadata` option. skyflow-js never reads it.
+  stripImageMetadata: boolean = false;
+
+  // File validation used by validator(). Defaults to the shared core rules
+  // (skyflow-js behavior); a package frame can swap in its own rules through
+  // FrameElementInit.getFileValidator().
+  fileValidator: typeof fileValidation = fileValidation;
+
   returnMockValue: boolean = false;
 
   constructor(name: string, label: string, metaData: any, context: Context, skyflowID?: string) {
@@ -534,14 +549,16 @@ export default class IFrameFormElement extends EventEmitter {
       resp = validateExpiryYear(value, this.format);
     } else if (this.fieldType === FileElementType.FILE_INPUT) {
       try {
-        resp = fileValidation(value, this.state.isRequired, {
+        resp = this.fileValidator(value, this.state.isRequired, {
           allowedFileType: this.allowedFileType,
           blockEmptyFiles: this.blockEmptyFiles,
         });
       } catch (err) {
         resp = false;
       }
-      if (this.preserveFileName) vaildateFileNames = vaildateFileName(value.name);
+      // With a custom upload name, the file's own name is not sent, so it is not checked.
+      const sendsOwnName = !(this.allowCustomFileName && this.customFileName);
+      if (this.preserveFileName && sendsOwnName) vaildateFileNames = vaildateFileName(value.name);
     } else if (this.fieldType === FileElementType.MULTI_FILE_INPUT) {
       const files = this.state.value instanceof FileList
         ? Array.from(this.state.value)
@@ -567,7 +584,7 @@ export default class IFrameFormElement extends EventEmitter {
         const oversizedFileNames: string[] = [];
         for (let i = 0; i < files.length; i += 1) {
           try {
-            const fileValid = fileValidation(files[i], this.state.isRequired, {
+            const fileValid = this.fileValidator(files[i], this.state.isRequired, {
               allowedFileType: this.allowedFileType,
               blockEmptyFiles: this.blockEmptyFiles,
               maxFileSize: this.maxFileSize,

@@ -87,7 +87,22 @@ export const copyToClipboard = coreHelpers.copyToClipboard;
 
 export const handleCopyIconClick = coreHelpers.handleCopyIconClick;
 
-export const fileValidation = coreHelpers.fileValidation;
+// flowvault's own file rules (Android parity); skyflow-js keeps @core's.
+export {
+  fileValidation,
+  getFileExtension,
+  isBlockedFileType,
+  matchesAllowedFileType,
+  resolveContentType,
+  SINGLE_FILE_MAX_BYTES,
+} from './file-validation';
+export type { FileRuleOptions } from './file-validation';
+export {
+  IMAGE_METADATA_STRIP_FAILED,
+  isStrippableImage,
+  stripImageFileMetadata,
+  stripJpegMetadata,
+} from './image-metadata';
 
 export const vaildateFileName = coreHelpers.vaildateFileName;
 

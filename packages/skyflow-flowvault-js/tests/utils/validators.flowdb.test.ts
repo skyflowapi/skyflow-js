@@ -10,6 +10,7 @@
 //   B2 — a privacyDB-shaped additionalFields passed validation, then the impl
 //        dropped the data and POSTed a record keyed "undefined".
 import SkyflowError from '@core/errors';
+import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import {
   validateFlowDBUpsertOptions,
   validateFlowDBAdditionalFieldsInCollect,
@@ -232,6 +233,19 @@ describe('validateCollectElementInput', () => {
       .not.toThrow();
   });
 
+  test('accepts file element types, with and without skyflowId', () => {
+    expect(() => validateCollectElementInput(
+      { type: 'FILE_INPUT', tableName: 'users', column: 'kyc' } as any, LogLevel.ERROR,
+    )).not.toThrow();
+    expect(() => validateCollectElementInput(
+      { type: 'FILE_INPUT', tableName: 'users', column: 'kyc', skyflowId: 'id-1' } as any,
+      LogLevel.ERROR,
+    )).not.toThrow();
+    expect(() => validateCollectElementInput(
+      { type: 'MULTI_FILE_INPUT', tableName: 'users', column: 'docs' } as any, LogLevel.ERROR,
+    )).not.toThrow();
+  });
+
   test("rejects an input missing the 'type' key", () => {
     expect(() => validateCollectElementInput({} as any, LogLevel.ERROR)).toThrow(SkyflowError);
   });
@@ -257,5 +271,50 @@ describe('validateCollectElementInput', () => {
     expect(() => validateCollectElementInput(
       { type: 'CARD_NUMBER', skyflowId: 'id1' } as any, LogLevel.ERROR,
     )).not.toThrow();
+  });
+});
+
+describe('fileName option', () => {
+  // eslint-disable-next-line global-require
+  const { validateFileNameOption, FLOWDB_FILE_NAME_ERROR_CODE } = require('../../src/utils/validators');
+  const invalid = FLOWDB_FILE_NAME_ERROR_CODE.INVALID_FILE_NAME_OPTION.description;
+
+  test('accepts a valid name on a FILE_INPUT element, and no option at all', () => {
+    expect(() => validateCollectElementOptions({ fileName: 'passport-front.pdf' }, 'FILE_INPUT')).not.toThrow();
+    expect(() => validateCollectElementOptions({}, 'MULTI_FILE_INPUT')).not.toThrow();
+  });
+
+  test('rejects it on any other element type', () => {
+    expect(() => validateCollectElementOptions({ fileName: 'a.pdf' }, 'MULTI_FILE_INPUT'))
+      .toThrow(FLOWDB_FILE_NAME_ERROR_CODE.FILE_NAME_OPTION_NOT_SUPPORTED.description);
+    expect(() => validateCollectElementOptions({ fileName: 'a.pdf' }, 'CARD_NUMBER'))
+      .toThrow(FLOWDB_FILE_NAME_ERROR_CODE.FILE_NAME_OPTION_NOT_SUPPORTED.description);
+  });
+
+  test.each([['', ''], ['spaces', '  '], ['bad characters', 'my file.pdf'], ['a number', 42]])(
+    'rejects %s',
+    (_label, fileName) => {
+      expect(() => validateCollectElementOptions({ fileName } as any, 'FILE_INPUT')).toThrow(invalid);
+    },
+  );
+
+  test('on update (type unknown), checks the name and lets null clear it', () => {
+    expect(() => validateFileNameOption({ fileName: 'ok.pdf' })).not.toThrow();
+    expect(() => validateFileNameOption({ fileName: null })).not.toThrow();
+    expect(() => validateFileNameOption({ fileName: 'bad name.pdf' })).toThrow(invalid);
+  });
+});
+
+describe('stripImageMetadata option', () => {
+  test('accepts a boolean on file elements', () => {
+    expect(() => validateCollectElementOptions({ stripImageMetadata: true }, 'FILE_INPUT')).not.toThrow();
+    expect(() => validateCollectElementOptions({ stripImageMetadata: false }, 'MULTI_FILE_INPUT')).not.toThrow();
+  });
+
+  test('rejects a non-boolean, and any other element type', () => {
+    expect(() => validateCollectElementOptions({ stripImageMetadata: 'yes' } as any, 'FILE_INPUT'))
+      .toThrow(SKYFLOW_ERROR_CODE.INVALID_BOOLEAN_OPTIONS.description.replace('%s1', 'stripImageMetadata'));
+    expect(() => validateCollectElementOptions({ stripImageMetadata: true } as any, 'CARD_NUMBER'))
+      .toThrow("'stripImageMetadata' option is supported only on FILE_INPUT and MULTI_FILE_INPUT");
   });
 });

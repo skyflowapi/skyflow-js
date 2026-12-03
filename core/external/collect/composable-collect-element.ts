@@ -5,8 +5,7 @@ Copyright (c) 2023 Skyflow, Inc.
 // create()). Variant-agnostic: it only relays element-option updates and the
 // per-element on()/uploadMultipleFiles() wiring through the event bus, so both
 // privacyDB and flowDB use it unchanged. uploadMultipleFiles throws for any
-// non-MULTI_FILE_INPUT element, so the flowDB build (no file upload) never
-// exercises it.
+// non-MULTI_FILE_INPUT element.
 import EventEmitter from '@core/event-emitter';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import {
@@ -24,6 +23,11 @@ import {
   ICollectElementUpdateOptionsBase, EventName, MessageType, MetaData, ContainerType, Context,
 } from '@core/types';
 import { printLog } from '@core/utils/logs-helper';
+import type { VariantCollectAdapter } from '@core/types';
+
+// Numbers uploadMultipleFiles() calls so each reply can be matched to its call.
+// Only needs to be unique within the page.
+let uploadRequestCount = 0;
 
 // Generic over the update-options type so each package binds its own identity
 // keys (privacyDB `table`/`skyflowID` vs flowDB `tableName`/`skyflowId`) onto
@@ -50,7 +54,10 @@ class ComposableElement<
 
   #elementType: AnyElementType;
 
-  constructor(name, eventEmitter, iframeName, metaData) {
+  #collectVariant?: VariantCollectAdapter;
+
+  constructor(name, eventEmitter, iframeName, metaData, collectVariant?: VariantCollectAdapter) {
+    this.#collectVariant = collectVariant;
     this.#elementName = name;
     this.#iframeName = iframeName;
     this.#eventEmitter = eventEmitter;
@@ -111,6 +118,9 @@ class ComposableElement<
   }
 
   update = (options: TUpdateOptions) => {
+    this.#collectVariant?.validateUpdateOptions?.(
+      options as Record<string, any>, this.#elementType,
+    );
     this.#isUpdateCalled = true;
     if (this.#isMounted) {
       options.validations = formatValidations(options.validations);
@@ -136,7 +146,24 @@ class ComposableElement<
     }
   };
 
-  uploadMultipleFiles = (metaData?: MetaData) => new Promise((resolve, reject) => {
+  // `uploadOptions` (timeout, progress) is read by flowvault's container only;
+  // skyflow-js ignores it. Each call carries a `requestId`; a reply that echoes
+  // a different one belongs to another call and is ignored (a reply without
+  // one, as from skyflow-js, is accepted as before). The reply listener is
+  // removed once the call settles.
+  uploadMultipleFiles = (
+    metaData?: MetaData,
+    uploadOptions?: Record<string, any>,
+  ) => new Promise((resolve, reject) => {
+    uploadRequestCount += 1;
+    const requestId = `${this.#elementName}:${uploadRequestCount}`;
+    const responseType = `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES_RESPONSE}:${
+      this.#elementName}`;
+    let onMessage: ((event: MessageEvent) => void) | undefined;
+    const settle = (settler: (value: any) => void, value: any) => {
+      if (onMessage) window.removeEventListener('message', onMessage);
+      settler(value);
+    };
     try {
       if (this.#elementType !== FileElementType.MULTI_FILE_INPUT) {
         throw new SkyflowError(
@@ -145,34 +172,39 @@ class ComposableElement<
           true,
         );
       }
+      onMessage = (event: MessageEvent) => {
+        if (event?.origin !== properties.IFRAME_SECURE_ORIGIN
+          || event?.data?.type !== responseType) return;
+        const replyId = event?.data?.requestId;
+        if (replyId !== undefined && replyId !== requestId) return;
+        const data = event?.data?.data;
+        if (data?.errorResponse || data?.error) {
+          printLog(`${data.errorResponse || data.error}`, MessageType.ERROR, this.#context.logLevel);
+          const wrap = this.#collectVariant?.wrapUploadError;
+          settle(reject, !data.errorResponse && wrap ? wrap(data.error) : data);
+        } else if (data?.fileUploadResponse) {
+          printLog(logs.infoLogs.MULTI_UPLOAD_FILES_SUCCESS,
+            MessageType.LOG, this.#context.logLevel);
+          settle(resolve, data);
+        } else {
+          printLog(`${data}`, MessageType.ERROR, this.#context.logLevel);
+          settle(reject, data);
+        }
+      };
+      window.addEventListener('message', onMessage);
       // eslint-disable-next-line no-underscore-dangle
       this.#eventEmitter._emit(`${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES}:${this.#elementName}`, {
         options: metaData,
+        requestId,
+        ...(uploadOptions !== undefined ? { uploadOptions } : {}),
       }, (response: any) => {
         if (response.error) {
-          reject(response);
-        }
-      });
-      window.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
-          if (event?.data?.type === `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES_RESPONSE}:${this.#elementName}`) {
-            if (event?.data?.data?.errorResponse || event?.data?.data?.error) {
-              printLog(`${event?.data?.data.errorResponse || event?.data?.data.error}`, MessageType.ERROR, this.#context.logLevel);
-              reject(event?.data?.data);
-            } else if (event?.data?.data.fileUploadResponse) {
-              printLog(logs.infoLogs.MULTI_UPLOAD_FILES_SUCCESS,
-                MessageType.LOG, this.#context.logLevel);
-              resolve(event?.data?.data);
-            } else {
-              printLog(`${event?.data?.data}`, MessageType.ERROR, this.#context.logLevel);
-              reject(event?.data?.data);
-            }
-          }
+          settle(reject, response);
         }
       });
     } catch (error) {
       printLog(`${error}`, MessageType.ERROR, this.#context.logLevel);
-      reject(error);
+      settle(reject, error);
     }
   });
 }

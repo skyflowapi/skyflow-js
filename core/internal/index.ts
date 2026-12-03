@@ -129,6 +129,12 @@ export default class FrameElement {
     if (Object.prototype.hasOwnProperty.call(options, 'maxFileCount')) {
       this.iFrameFormElement.maxFileCount = options?.maxFileCount;
     }
+    if (Object.prototype.hasOwnProperty.call(options, 'fileName')) {
+      this.iFrameFormElement.customFileName = options?.fileName ?? undefined;
+    }
+    if (Object.prototype.hasOwnProperty.call(options, 'stripImageMetadata')) {
+      this.iFrameFormElement.stripImageMetadata = options?.stripImageMetadata === true;
+    }
 
     if (Object.prototype.hasOwnProperty.call(options, 'returnMockValue')) {
       this.iFrameFormElement.returnMockValue = options?.returnMockValue;
@@ -382,6 +388,18 @@ export default class FrameElement {
           skyflowID,
           cardMetadata,
         } = data.options;
+        // A file element's upload name (flowvault option); null clears it.
+        if (Object.prototype.hasOwnProperty.call(data.options, 'fileName')) {
+          this.iFrameFormElement.customFileName = data.options.fileName ?? undefined;
+          // The name check depends on it, so validate the selected file again.
+          const { state } = this.iFrameFormElement;
+          if (this.iFrameFormElement.allowCustomFileName && state.value) {
+            this.iFrameFormElement.setValue(state.value, true);
+          }
+        }
+        if (Object.prototype.hasOwnProperty.call(data.options, 'stripImageMetadata')) {
+          this.iFrameFormElement.stripImageMetadata = data.options.stripImageMetadata === true;
+        }
         if (validations) {
           this.iFrameFormElement.setValidation(validations);
         }
