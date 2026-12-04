@@ -30,6 +30,12 @@ export interface IClientRequest {
   | 'OPTIONS'
   | 'PATCH';
   url: string;
+  // Opt-in: resolve a successful response as { body, requestId } so the caller
+  // can report the x-request-id. Off by default; existing callers get the body.
+  withRequestId?: boolean;
+  // Opt-in: fail the request after this many milliseconds. Unset or 0 means no
+  // timeout (the default for every existing caller).
+  timeout?: number;
 }
 
 export interface SdkInfo {
@@ -87,6 +93,10 @@ class Client {
     }
 
     httpRequest.open(request.requestMethod, request.url);
+    // The existing ontimeout handler below rejects with the TIMEOUT error.
+    if (request.timeout && request.timeout > 0) {
+      httpRequest.timeout = request.timeout;
+    }
 
     if (request.headers) {
       const metaDataObject = getMetaObject(
@@ -126,6 +136,13 @@ class Client {
       });
       const contentType = headerMap['content-type'];
       const requestId = headerMap['x-request-id'];
+      // Opt-in: also carry the x-request-id on the rejected error.
+      const rejectWith = (error: SkyflowError) => {
+        if (request.withRequestId && requestId) {
+          (error as SkyflowError & { requestId?: string }).requestId = requestId;
+        }
+        reject(error);
+      };
       if (httpRequest.status < 200 || httpRequest.status >= 400) {
         const overrideCodes = [400, 401, 403, 404, 429, 500, 502, 503];
         if (contentType && contentType.includes('application/json')) {
@@ -136,7 +153,7 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),
@@ -146,7 +163,7 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),
@@ -156,17 +173,17 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),
           }, [], true));
         }
       }
-      if (contentType && contentType.includes('application/json')) {
-        resolve(JSON.parse(httpRequest.response));
-      }
-      resolve(httpRequest.response);
+      const body = contentType && contentType.includes('application/json')
+        ? JSON.parse(httpRequest.response)
+        : httpRequest.response;
+      resolve(request.withRequestId ? { body, requestId } : body);
     };
 
     httpRequest.onerror = () => {

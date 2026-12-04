@@ -157,6 +157,97 @@ export interface CollectError {
   error: FlowDBFullError;
 }
 
+// --- File upload (POST /v2/files/upload + signed-URL PUT) ---
+
+// One file column of a FlowDB upload record. `fileName` is omitted when the
+// element sets `preserveFileName: false`, so FlowDB generates the name.
+export interface FlowDBFileUploadColumn {
+  column: string;
+  fileName?: string;
+}
+
+// One FlowDB upload record. Without `skyflowID`, FlowDB creates a new record
+// and returns its id.
+export interface FlowDBFileUploadRecord {
+  tableName: string;
+  skyflowID?: string;
+  columns: FlowDBFileUploadColumn[];
+}
+
+export interface FlowDBFileUploadRequestBody {
+  vaultID: string | undefined;
+  records: FlowDBFileUploadRecord[];
+}
+
+// One FlowDB upload response record. `data` maps each requested column to its
+// signed upload URL. A failed record (207) carries `error` and no URLs.
+export interface FlowDBFileUploadResponseObject {
+  skyflowID?: string | null;
+  tableName?: string;
+  data?: Record<string, string | null> | null;
+  error?: string | null;
+  httpCode?: number | null;
+}
+
+export interface FlowDBFileUploadResponseBody {
+  records: FlowDBFileUploadResponseObject[];
+}
+
+// Public upload response (surfaced to the SDK consumer).
+
+// Metadata of the uploaded file. FlowDB's upload API does not return file
+// metadata, so the SDK builds it from the File the user selected. `fileName`
+// is present only when the name was sent to FlowDB (`preserveFileName: true`).
+export interface FileUploadMetadata {
+  fileName?: string;
+  fileSize: number;
+  fileType: string;
+}
+
+// What happened to one file, like the Java SDK's UploadStatus:
+//   UPLOADED  the file reached storage.
+//   FAILED    the upload to the signed URL was attempted and failed.
+//   SKIPPED   no upload was attempted (validation, the upload request, the
+//             returned record or the metaData insert failed first).
+export const FileUploadStatus = {
+  UPLOADED: 'UPLOADED',
+  FAILED: 'FAILED',
+  SKIPPED: 'SKIPPED',
+} as const;
+export type FileUploadStatusValue = typeof FileUploadStatus[keyof typeof FileUploadStatus];
+
+// A file that reached storage. `httpCode` is the code FlowDB returned for its
+// record (200 when none was given). `fileMetadata` is present only when the
+// element sets `returnFileMetadata: true`.
+export interface FileUploadRecord {
+  skyflowId: string;
+  tableName: string;
+  column: string;
+  httpCode: number;
+  uploadStatus: typeof FileUploadStatus.UPLOADED;
+  fileMetadata?: FileUploadMetadata;
+}
+
+// A file that did not reach storage. `skyflowId` is present when FlowDB had
+// already created or matched the record before the file failed.
+// `tableName` and `column` identify the element; `fileName` is the name of the
+// selected file that failed (absent when the failure is not about one file).
+// `requestId` is the x-request-id of the upload request, when one was made.
+export interface FileUploadError {
+  skyflowId?: string;
+  tableName?: string;
+  column?: string;
+  fileName?: string;
+  requestId?: string;
+  uploadStatus: typeof FileUploadStatus.FAILED | typeof FileUploadStatus.SKIPPED;
+  error: FlowDBFullError;
+}
+
+export interface UploadFilesResponse {
+  fileUploadResponse?: FileUploadRecord[];
+  errorResponse?: FileUploadError[];
+}
+
 // --- Detokenize (reveal) request/response bodies ---
 
 export interface FlowDBTokenGroupRedaction {

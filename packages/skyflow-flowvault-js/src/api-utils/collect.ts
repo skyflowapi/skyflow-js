@@ -306,6 +306,7 @@ const executeFlowDBWrite = (
   requestBody: FlowDBInsertRequestBody | FlowDBUpdateRequestBody,
   client: Client,
   authToken: string,
+  timeout?: number,
 ) => new Promise((resolve) => {
   client?.request({
     body: JSON.stringify(requestBody),
@@ -315,6 +316,7 @@ const executeFlowDBWrite = (
       authorization: `Bearer ${authToken}`,
       'content-type': 'application/json',
     },
+    ...(timeout ? { timeout } : {}),
   })
     ?.then((response: any) => {
       resolve(constructFlowDBInsertResponse(response));
@@ -324,11 +326,15 @@ const executeFlowDBWrite = (
     });
 });
 
+// `timeout` (ms) is used only by file upload's metaData insert.
 export const insertDataInCollectFlowDB = async (
   requestBody: FlowDBInsertRequestBody,
   client: Client,
   authToken: string,
-) => executeFlowDBWrite(`${client.config.vaultURL}/v2/records/insert`, requestBody, client, authToken);
+  timeout?: number,
+) => executeFlowDBWrite(
+  `${client.config.vaultURL}/v2/records/insert`, requestBody, client, authToken, timeout,
+);
 
 export const updateDataInCollectFlowDB = async (
   requestBody: FlowDBUpdateRequestBody,

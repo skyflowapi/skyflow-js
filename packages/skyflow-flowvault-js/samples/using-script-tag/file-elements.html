@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>File Elements</title>
+    <script src="https://js.skyflow.com/flowvault/v1/index.js"></script>
+
+    <style>
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      .empty-div {
+        width: 350px;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>Upload a file (Collect container)</h3>
+    <div id="kycFile" class="empty-div"></div>
+    <button id="uploadFile">Upload File</button>
+    <pre id="uploadFileResponse"></pre>
+
+    <h3>Upload multiple files (Composable container)</h3>
+    <div id="attachments" class="empty-div"></div>
+    <button id="uploadMultipleFiles">Upload Files</button>
+    <pre id="uploadMultipleFilesResponse"></pre>
+
+    <script>
+      try {
+        const skyflow = Skyflow.init({
+          vaultID: "<VAULT_ID>",
+          vaultURL: "<VAULT_URL>",
+          getBearerToken: () => {
+            return new Promise((resolve, reject) => {
+              const Http = new XMLHttpRequest();
+
+              Http.onreadystatechange = () => {
+                if (Http.readyState === 4 && Http.status === 200) {
+                  const response = JSON.parse(Http.responseText);
+                  resolve(response.accessToken);
+                }
+              };
+              const url = "<TOKEN_END_POINT_URL>";
+              Http.open("GET", url);
+              Http.send();
+            });
+          },
+          options: {
+            logLevel: Skyflow.LogLevel.DEBUG,
+            env: Skyflow.Env.DEV,
+          },
+        });
+
+        const styles = {
+          inputStyles: {
+            base: {
+              border: "1px solid #eae8ee",
+              padding: "10px 16px",
+              borderRadius: "4px",
+              color: "#1d1d1d",
+              marginTop: "4px",
+            },
+          },
+          labelStyles: {
+            base: { fontSize: "16px", fontWeight: "bold" },
+          },
+          errorTextStyles: {
+            base: { color: "#f44336" },
+          },
+        };
+
+        const showResult = (id) => (result) => {
+          // textContent, not innerHTML: responses carry user-chosen file names.
+          document.getElementById(id).textContent = JSON.stringify(result, null, 2);
+        };
+
+        // Single file. Omit skyflowId to create a new record, or set it to
+        // upload into an existing record.
+        const collectContainer = skyflow.container(Skyflow.ContainerType.COLLECT);
+        const fileElement = collectContainer.create(
+          {
+            type: Skyflow.ElementType.FILE_INPUT,
+            tableName: "<TABLE_NAME>",
+            column: "<FILE_COLUMN>",
+            label: "Upload KYC",
+            ...styles,
+          },
+          {
+            required: true,
+            allowedFileType: [".pdf", ".png"],
+            blockEmptyFiles: true,
+            returnFileMetadata: true,
+          }
+        );
+        fileElement.mount("#kycFile");
+
+        document.getElementById("uploadFile").addEventListener("click", () => {
+          collectContainer
+            .uploadFiles()
+            .then(showResult("uploadFileResponse"))
+            .catch(showResult("uploadFileResponse"));
+        });
+
+        // Multiple files: each file is stored in its own record.
+        const composableContainer = skyflow.container(
+          Skyflow.ContainerType.COMPOSABLE,
+          { layout: [1] }
+        );
+        const multiFileElement = composableContainer.create(
+          {
+            type: Skyflow.ElementType.MULTI_FILE_INPUT,
+            tableName: "<TABLE_NAME>",
+            column: "<FILE_COLUMN>",
+            label: "Attachments",
+            ...styles,
+          },
+          { allowedFileType: [".pdf"], maxFileCount: 4 }
+        );
+        composableContainer.mount("#attachments");
+
+        document
+          .getElementById("uploadMultipleFiles")
+          .addEventListener("click", () => {
+            multiFileElement
+              .uploadMultipleFiles()
+              .then(showResult("uploadMultipleFilesResponse"))
+              .catch(showResult("uploadMultipleFilesResponse"));
+          });
+      } catch (err) {
+        console.log(err);
+      }
+    </script>
+  </body>
+</html>

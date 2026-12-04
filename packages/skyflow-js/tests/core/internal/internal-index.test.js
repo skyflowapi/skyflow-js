@@ -882,6 +882,26 @@ describe('FrameElement', () => {
     expect(frameElement.domInput.placeholder).toBe('mockPlaceholder');
   });
 
+  it('SET_VALUE fileName: stores it and validates the selected file again when custom names are allowed', () => {
+    frameElement.mount();
+    const file = new File(['x'], 'my photo.jpg');
+    mockIFrameFormElement.allowCustomFileName = true;
+    mockIFrameFormElement.state.value = file;
+    mockIFrameFormElement.on.mock.calls[3][1]({ options: { fileName: 'photo.jpg', stripImageMetadata: true } });
+    expect(mockIFrameFormElement.customFileName).toBe('photo.jpg');
+    expect(mockIFrameFormElement.stripImageMetadata).toBe(true);
+    expect(mockIFrameFormElement.setValue).toHaveBeenCalledWith(file, true);
+  });
+
+  it('SET_VALUE fileName: does not validate again when custom names are not allowed (skyflow-js)', () => {
+    frameElement.mount();
+    mockIFrameFormElement.allowCustomFileName = false;
+    mockIFrameFormElement.state.value = new File(['x'], 'a.jpg');
+    mockIFrameFormElement.setValue.mockClear();
+    mockIFrameFormElement.on.mock.calls[3][1]({ options: { fileName: 'b.jpg' } });
+    expect(mockIFrameFormElement.setValue).not.toHaveBeenCalled();
+  });
+
   it('should handle ELEMENT_EVENTS_TO_IFRAME.SET_VALUE event when schema length is 1', () => {
     frameElement.mount();
 

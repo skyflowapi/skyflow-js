@@ -112,6 +112,7 @@ Every sample exists in up to three flavors. Pick the one that matches how you co
 | composable-elements | Collect data with Composable Elements | [html](using-script-tag/composable-elements.html) | [js](using-npm/composable-elements) | [ts](using-typescript/composable-elements) |
 | composable-elements-update | Update Composable Elements | [html](using-script-tag/composable-elements-update.html) | [js](using-npm/composable-elements-update) | [ts](using-typescript/composable-elements-update) |
 | composable-reveal | Reveal data with Composable Reveal Elements | [html](using-script-tag/composable-reveal.html) | — | [ts](using-typescript/Reveal-composable) |
+| file-elements | Upload files with File and Multi-file Elements | [html](using-script-tag/file-elements.html) | — | — |
 | input formatting | `format`/`translation` on Collect and Reveal Elements | [collect](using-script-tag/collect-elements-input-formatting.html), [reveal](using-script-tag/reveal-elements-input-formatting.html) | [js](using-npm/skyflow-elements-input-formatting) | [ts](using-typescript/skyflow-elements-input-formatting) |
 | masking | Masked input on Collect Elements | [html](using-script-tag/masking.html) | — | — |
 | card-brand-choice | Card brand choice (co-badged cards) | [html](using-script-tag/card-brand-choice.html) | — | — |

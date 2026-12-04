@@ -460,6 +460,20 @@ export interface VariantCollectAdapter {
   normalizeUpdateOptions(options: Record<string, any>): void;
 
   /**
+   * Optional: check `update()` options before they are applied, throwing a
+   * SkyflowError for an invalid one. `elementType` is the element's type when
+   * known. flowDB checks its file options; privacyDB has none.
+   */
+  validateUpdateOptions?(options: Record<string, any>, elementType?: string): void;
+
+  /**
+   * Optional: turn an `{ error }` reply to a composable element's
+   * uploadMultipleFiles() into the package's public error. privacyDB has none,
+   * so it rejects with the reply as is.
+   */
+  wrapUploadError?(error: any): any;
+
+  /**
    * The key carrying the skyflow id on a stored element options object, used by
    * container validation (privacyDB `skyflowID` vs flowDB `skyflowId`).
    */
