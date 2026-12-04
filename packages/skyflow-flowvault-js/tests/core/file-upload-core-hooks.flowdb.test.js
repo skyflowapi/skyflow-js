@@ -59,6 +59,27 @@ describe('Client.request withRequestId', () => {
     await expect(send({ withRequestId: true }))
       .resolves.toEqual({ body: { records: [] }, requestId: 'req-42' });
   });
+
+  const fail = (extra) => {
+    const xhr = mockXHR();
+    xhr.status = 400;
+    const pending = new Client({}, {}).request({
+      requestMethod: 'POST', url: 'https://vault.test', headers: {}, ...extra,
+    });
+    xhr.onload();
+    return pending.catch((error) => error);
+  };
+
+  test('puts the requestId on a rejected error when asked', async () => {
+    const error = await fail({ withRequestId: true });
+    expect(error.requestId).toBe('req-42');
+    expect(error.error.description).toEqual({ records: [] });
+  });
+
+  test('leaves a rejected error unchanged by default (skyflow-js behavior)', async () => {
+    const error = await fail({});
+    expect(error).not.toHaveProperty('requestId');
+  });
 });
 
 describe('file validator hook', () => {

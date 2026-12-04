@@ -185,6 +185,33 @@ describe('stripJpegMetadata on other input', () => {
     expect(Array.from(stripJpegMetadata(plain))).toEqual(Array.from(plain));
   });
 
+  test('strips XMP and APP13 between the scans of a progressive JPEG', () => {
+    const scan = [...segment(0xda, [1, 1, 0, 0, 63, 0]), ...IMAGE_DATA];
+    const app13 = ascii('Photoshop 3.0').concat(ascii('8BIM IPTC-City-Paris'));
+    const progressive = new Uint8Array([
+      0xff, 0xd8,
+      ...segment(0xdb, [0, ...Array(64).fill(1)]),
+      ...scan,
+      ...segment(0xe1, xmp),
+      ...segment(0xc4, [0, 1, 2]),
+      ...scan,
+      ...segment(0xed, app13),
+      ...scan,
+      0xff, 0xd9,
+    ]);
+    const output = stripJpegMetadata(progressive);
+    expect(text(output)).not.toContain('GPSDATA');
+    expect(text(output)).not.toContain('IPTC-City');
+    expect(output.length).toBe(progressive.length - (xmp.length + 4) - (app13.length + 4));
+    expect(Array.from(output.slice(-IMAGE_DATA.length - 2))).toEqual([...IMAGE_DATA, 0xff, 0xd9]);
+  });
+
+  test('drops data appended after the end-of-image marker', () => {
+    const plain = [0xff, 0xd8, ...segment(0xda, [0]), 9, 9, 0xff, 0xd9];
+    const withTrailer = new Uint8Array([...plain, ...ascii('GPS 48.85N 2.35E')]);
+    expect(Array.from(stripJpegMetadata(withTrailer))).toEqual(plain);
+  });
+
   test.each([
     ['not a JPEG', [0x89, 0x50, 0x4e, 0x47]],
     ['a truncated segment', [0xff, 0xd8, 0xff, 0xe1, 0x00, 0x40, 0x01]],

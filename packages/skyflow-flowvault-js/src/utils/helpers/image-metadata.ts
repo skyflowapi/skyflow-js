@@ -199,6 +199,24 @@ const isXmp = (bytes: Uint8Array, at: number, length: number) => XMP_PREFIXES.so
   && startsWith(bytes, at, Array.from(prefix, (char) => char.charCodeAt(0)))
 ));
 
+// Returns where a scan's image data ends: the first 0xFF that starts a marker.
+// Inside the data, 0xFF 0x00 is an escaped 0xFF byte, 0xFF 0xD0-0xD7 is a
+// restart marker and repeated 0xFF bytes are fill. Returns the input's length
+// when the data runs to the end without a marker.
+const findScanDataEnd = (bytes: Uint8Array, from: number): number => {
+  let at = from;
+  while (at + 1 < bytes.length) {
+    if (bytes[at] === 0xff) {
+      const next = bytes[at + 1];
+      if (next !== 0x00 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) return at;
+      at += next === 0xff ? 1 : 2;
+    } else {
+      at += 1;
+    }
+  }
+  return bytes.length;
+};
+
 // Returns the JPEG's bytes with the metadata removed. Throws on anything that
 // is not a well-formed JPEG.
 export const stripJpegMetadata = (input: Uint8Array): Uint8Array => {
@@ -218,8 +236,8 @@ export const stripJpegMetadata = (input: Uint8Array): Uint8Array => {
       kept.push(bytes.subarray(pos, markerAt + 2));
       pos = markerAt + 2;
     } else if (marker === 0xd9) {
-      // End of image with no image data: keep and stop.
-      kept.push(bytes.subarray(pos));
+      // End of image: keep the marker and drop anything appended after it.
+      kept.push(bytes.subarray(pos, markerAt + 2));
       pos = bytes.length;
     } else {
       if (markerAt + 4 > bytes.length) fail('truncated segment');
@@ -230,9 +248,12 @@ export const stripJpegMetadata = (input: Uint8Array): Uint8Array => {
       const payloadAt = markerAt + 4;
       const payloadLength = length - 2;
       if (marker === 0xda) {
-        // Start of scan: the image data follows; copy the rest unchanged.
-        kept.push(bytes.subarray(pos));
-        pos = bytes.length;
+        // Start of scan: keep the header and its image data, then go on parsing
+        // markers, since progressive JPEGs put more segments (which may be
+        // metadata) between scans.
+        const dataEnd = findScanDataEnd(bytes, end);
+        kept.push(bytes.subarray(pos, dataEnd));
+        pos = dataEnd;
       } else if (marker === 0xe1 && payloadLength >= 6
         && startsWith(bytes, payloadAt, EXIF_HEADER)) {
         stripTiff(bytes.subarray(payloadAt + 6, end));

@@ -47,6 +47,7 @@ import {
   ICollectResponseBase,
   CollectElementInput,
   ICollectElementOptionsBase,
+  ICollectElementUpdateOptionsBase,
   VariantCollectAdapter,
 } from '@core/types';
 import {
@@ -68,6 +69,9 @@ abstract class CoreComposableCollectContainer<
   TResponse extends ICollectResponseBase,
   TCreateInput extends CollectElementInput,
   TCreateOptions extends ICollectElementOptionsBase,
+  // The update() options of the elements create() returns. Defaults to the
+  // neutral base, so skyflow-js keeps its current types.
+  TUpdateOptions extends ICollectElementUpdateOptionsBase = ICollectElementUpdateOptionsBase,
 > extends ComposableContainerBase<CollectElement> {
   type:string = ContainerType.COMPOSABLE;
 
@@ -93,7 +97,7 @@ abstract class CoreComposableCollectContainer<
   create = (
     input: TCreateInput,
     options: TCreateOptions = { required: false } as TCreateOptions,
-  ): ComposableElement => {
+  ): ComposableElement<TUpdateOptions> => {
     this.validateCreateInput(input);
     const validations = formatValidations(input.validations);
     const formattedOptions = formatOptions(input.type, options, this.context.logLevel);
@@ -114,7 +118,7 @@ abstract class CoreComposableCollectContainer<
     });
     const controllerIframeName = `${FRAME_ELEMENT}:group:${btoa(this.tempElements)}:${this.containerId}:${this.context.logLevel}:${btoa(this.clientDomain)}`;
     this.iframeID = controllerIframeName;
-    return new ComposableElement(
+    return new ComposableElement<TUpdateOptions>(
       elementName, this.eventEmitter, controllerIframeName,
       { ...this.metaData, type: input.type },
       this.collectVariant,

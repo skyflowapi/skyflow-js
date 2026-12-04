@@ -136,6 +136,13 @@ class Client {
       });
       const contentType = headerMap['content-type'];
       const requestId = headerMap['x-request-id'];
+      // Opt-in: also carry the x-request-id on the rejected error.
+      const rejectWith = (error: SkyflowError) => {
+        if (request.withRequestId && requestId) {
+          (error as SkyflowError & { requestId?: string }).requestId = requestId;
+        }
+        reject(error);
+      };
       if (httpRequest.status < 200 || httpRequest.status >= 400) {
         const overrideCodes = [400, 401, 403, 404, 429, 500, 502, 503];
         if (contentType && contentType.includes('application/json')) {
@@ -146,7 +153,7 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),
@@ -156,7 +163,7 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),
@@ -166,7 +173,7 @@ class Client {
           if (overrideCodes.includes(httpRequest.status)) {
             description = this.errorMessagesList[httpRequest.status] ?? description;
           }
-          reject(new SkyflowError({
+          rejectWith(new SkyflowError({
             code: httpRequest.status,
             description,
             type: this.#getErrorTypeKey(httpRequest.status),

@@ -346,6 +346,13 @@ describe('flowDB composable collect container', () => {
       expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.COMPOSABLE_CONTAINER_NOT_MOUNTED.code);
     });
 
+    it('rejects ELEMENTS_NOT_MOUNTED while the iframe is not ready, as collect() does', async () => {
+      const container = mountContainer();
+      (container as any).tempElements.rows[0].elements[0].isMounted = false;
+      const err: any = await container.uploadFiles().catch((e) => e);
+      expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.ELEMENTS_NOT_MOUNTED.code);
+    });
+
     it('resolves { fileUploadResponse } when every file landed', async () => {
       const container = mountContainer();
       const result = container.uploadFiles();

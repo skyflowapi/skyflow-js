@@ -15,12 +15,13 @@ import CoreComposableCollectContainer from '@core/external/collect/composable-co
 import { COLLECT_TYPES, ELEMENT_EVENTS_TO_IFRAME } from '@core/constants';
 import properties from '@core/properties';
 import SkyflowError from '@core/errors';
+import { getElements } from '@core/libs/element-options';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import { VariantCollectAdapter } from '@core/types';
 import {
-  CollectElementInput, CollectElementOptions, FILE_UPLOAD_MESSAGES, FileUploadOptions,
-  ICollectOptions, MessageType,
+  CollectElementInput, CollectElementOptions, CollectElementUpdateOptions,
+  FILE_UPLOAD_MESSAGES, FileUploadOptions, ICollectOptions, MessageType,
 } from '../../utils/common';
 import { CollectResponse, UploadFilesResponse } from '../../internal/internal-types';
 import {
@@ -37,7 +38,8 @@ import FileUploadTracker from './file-upload-tracker';
 
 const CLASS_NAME = 'ComposableContainer';
 class ComposableContainer extends CoreComposableCollectContainer<
-ICollectOptions, CollectResponse, CollectElementInput, CollectElementOptions
+ICollectOptions, CollectResponse, CollectElementInput, CollectElementOptions,
+CollectElementUpdateOptions
 > {
   // flowDB collect key strategy (`skyflowId`/`tableName`); injected into each element.
   protected collectVariant: VariantCollectAdapter = collectVariant;
@@ -151,6 +153,12 @@ ICollectOptions, CollectResponse, CollectElementInput, CollectElementOptions
         if (!this.isMounted) {
           throw new SkyflowError(SKYFLOW_ERROR_CODE.COMPOSABLE_CONTAINER_NOT_MOUNTED, [], true);
         }
+        // As in collect(): the iframe must be ready, or the request is lost.
+        getElements(this.tempElements).forEach((element: any) => {
+          if (!element?.isMounted) {
+            throw new SkyflowError(SKYFLOW_ERROR_CODE.ELEMENTS_NOT_MOUNTED, [], true);
+          }
+        });
         upload = this.fileUploads.begin(options);
       } catch (err: any) {
         printLog(`${err.message}`, MessageType.ERROR, this.context.logLevel);

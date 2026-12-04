@@ -172,6 +172,23 @@ export const validateFileNameOption = (options?: Record<string, any>, elementTyp
   }
 };
 
+export const FLOWDB_COLLECT_CONTAINER_ERROR_CODE = {
+  MULTI_FILE_INPUT_NOT_SUPPORTED: {
+    code: 400,
+    description: 'Validation error. MULTI_FILE_INPUT elements are supported only in Composable containers. Use a Composable container, or FILE_INPUT for a single file.',
+  },
+};
+
+// Collect containers upload only FILE_INPUT elements; a MULTI_FILE_INPUT
+// element needs the Composable container's uploadMultipleFiles().
+export const validateCollectContainerElementType = (elementType?: string) => {
+  if (elementType === ElementType.MULTI_FILE_INPUT) {
+    throw new SkyflowError(
+      FLOWDB_COLLECT_CONTAINER_ERROR_CODE.MULTI_FILE_INPUT_NOT_SUPPORTED, [], true,
+    );
+  }
+};
+
 export const FLOWDB_FILE_UPLOAD_OPTIONS_ERROR_CODE = {
   INVALID_UPLOAD_OPTIONS: {
     code: 400,

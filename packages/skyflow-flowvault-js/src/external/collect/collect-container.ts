@@ -20,6 +20,7 @@ import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import { VariantCollectAdapter } from '@core/types';
 import {
+  validateCollectContainerElementType,
   validateCollectElementInput,
   validateCollectElementOptions,
   validateFlowDBAdditionalFieldsInCollect,
@@ -56,6 +57,7 @@ CollectElementInput, CollectElementOptions
 
   protected validateCreateInput(input: CollectElementInput): void {
     validateCollectElementInput(input, this.context.logLevel);
+    validateCollectContainerElementType(input?.type);
   }
 
   // Map the client-facing `tableName` key onto the internal `table` name that the

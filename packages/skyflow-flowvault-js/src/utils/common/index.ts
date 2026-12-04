@@ -151,6 +151,8 @@ export interface CollectElementUpdateOptions extends ICollectElementUpdateOption
   skyflowId?: string;
   // FILE_INPUT only: change the upload name; null clears it.
   fileName?: string | null;
+  // FILE_INPUT and MULTI_FILE_INPUT only: strip JPEG metadata before upload.
+  stripImageMetadata?: boolean;
 }
 
 // --- flowDB-specific update semantics ---

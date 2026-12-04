@@ -196,6 +196,15 @@ describe('requestSignedUploadURLs', () => {
       .resolves.toEqual({ response: { records } });
   });
 
+  test('keeps the requestId of a 400 where every record failed', async () => {
+    const records = [{ skyflowID: null, tableName: 'users', error: 'invalid table: users', httpCode: 400 }];
+    const client = buildClient({
+      upload: () => Promise.reject({ error: { code: 400, description: { records } }, requestId: 'req-400' }),
+    });
+    await expect(requestSignedUploadURLs({ vaultID: 'v', records: [] }, client, 't'))
+      .resolves.toEqual({ response: { records }, requestId: 'req-400' });
+  });
+
   test('rejects a full failure in the flowDB error shape', async () => {
     const client = buildClient({
       upload: () => Promise.reject({ error: { code: 403, description: 'denied' } }),

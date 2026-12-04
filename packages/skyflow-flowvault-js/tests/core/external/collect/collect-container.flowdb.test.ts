@@ -177,6 +177,15 @@ describe('flowDB collect container', () => {
       } as any)).toBeDefined();
     });
 
+    // A Collect container can only upload FILE_INPUT elements; MULTI_FILE_INPUT
+    // needs the Composable container's uploadMultipleFiles().
+    it('validateCreateInput: rejects a MULTI_FILE_INPUT element', () => {
+      const container = new CollectContainer(metaData, context);
+      expect(() => container.create({
+        tableName: 'users', column: 'docs', type: FileElementType.MULTI_FILE_INPUT,
+      } as any)).toThrow(SkyflowError);
+    });
+
     it('buildCreateElementFields: maps tableName to table and allowedFileType to accept', () => {
       const container = new CollectContainer(metaData, context);
       const fields = (container as any).buildCreateElementFields(

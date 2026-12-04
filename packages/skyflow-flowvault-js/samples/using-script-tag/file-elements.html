@@ -73,7 +73,8 @@
         };
 
         const showResult = (id) => (result) => {
-          document.getElementById(id).innerHTML = JSON.stringify(result, null, 2);
+          // textContent, not innerHTML: responses carry user-chosen file names.
+          document.getElementById(id).textContent = JSON.stringify(result, null, 2);
         };
 
         // Single file. Omit skyflowId to create a new record, or set it to

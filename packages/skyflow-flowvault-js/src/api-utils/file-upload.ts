@@ -290,7 +290,10 @@ export const requestSignedUploadURLs = (
     .catch((error: any) => {
       const body = error?.error?.description;
       if (body && typeof body === 'object' && Array.isArray(body.records)) {
-        resolve({ response: body as FlowDBFileUploadResponseBody });
+        resolve({
+          response: body as FlowDBFileUploadResponseBody,
+          ...(error?.requestId ? { requestId: error.requestId } : {}),
+        });
         return;
       }
       reject(toFlowDBError(error));
