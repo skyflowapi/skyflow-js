@@ -6,7 +6,6 @@ import * as coreValidators from '@core/validators';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import SkyflowError from '@core/errors';
-import { vaildateFileName } from '@core/helpers';
 import {
   IFlowDBRevealElementInput as IRevealElementInput,
   MessageType,
@@ -138,44 +137,14 @@ export const validateCollectElementInput = (input: CollectElementInput, logLevel
   }
 };
 
-// flowDB collect-element options validator. Runs at create() time (via
-// buildCreateElementFields) so the check stays flowDB-local — `returnMockValue`
-// is a flowDB-only option (privacyDB has no equivalent). Only the type is
-// enforced: when present it must be a boolean, otherwise the mock-CVV opt-in
-// would be silently coerced to `false`.
-export const FLOWDB_FILE_NAME_ERROR_CODE = {
-  INVALID_FILE_NAME_OPTION: {
-    code: 400,
-    description: "Validation error. Invalid 'fileName' option. Specify a non-empty string that uses only letters, digits and !-_.*().",
-  },
-  FILE_NAME_OPTION_NOT_SUPPORTED: {
-    code: 400,
-    description: "Validation error. The 'fileName' option is supported only on FILE_INPUT elements.",
-  },
-  STRIP_METADATA_NOT_SUPPORTED: {
-    code: 400,
-    description: "Validation error. The 'stripImageMetadata' option is supported only on FILE_INPUT and MULTI_FILE_INPUT elements.",
-  },
-};
-
-// The `fileName` option: the name a FILE_INPUT element uploads its file under.
-// null (on update) clears it. Checked against the same rule as file names.
-export const validateFileNameOption = (options?: Record<string, any>, elementType?: string) => {
-  if (!options || !Object.prototype.hasOwnProperty.call(options, 'fileName')) return;
-  const { fileName } = options;
-  if (fileName === null) return;
-  if (elementType !== undefined && elementType !== ElementType.FILE_INPUT) {
-    throw new SkyflowError(FLOWDB_FILE_NAME_ERROR_CODE.FILE_NAME_OPTION_NOT_SUPPORTED, [], true);
-  }
-  if (typeof fileName !== 'string' || fileName.trim() === '' || !vaildateFileName(fileName)) {
-    throw new SkyflowError(FLOWDB_FILE_NAME_ERROR_CODE.INVALID_FILE_NAME_OPTION, [], true);
-  }
-};
-
 export const FLOWDB_COLLECT_CONTAINER_ERROR_CODE = {
   MULTI_FILE_INPUT_NOT_SUPPORTED: {
     code: 400,
     description: 'Validation error. MULTI_FILE_INPUT elements are supported only in Composable containers. Use a Composable container, or FILE_INPUT for a single file.',
+  },
+  RETURN_FILE_METADATA_NOT_SUPPORTED: {
+    code: 400,
+    description: "Validation error. 'returnFileMetadata' is not supported for Flow vaults yet. Remove it or set it to false.",
   },
 };
 
@@ -189,55 +158,24 @@ export const validateCollectContainerElementType = (elementType?: string) => {
   }
 };
 
-export const FLOWDB_FILE_UPLOAD_OPTIONS_ERROR_CODE = {
-  INVALID_UPLOAD_OPTIONS: {
-    code: 400,
-    description: "Validation error. Invalid upload options. Specify an object with an optional 'timeoutMs' and 'onProgress'.",
-  },
-  INVALID_TIMEOUT: {
-    code: 400,
-    description: "Validation error. Invalid 'timeoutMs' in upload options. Specify a whole number of milliseconds, 0 or more.",
-  },
-  INVALID_ON_PROGRESS: {
-    code: 400,
-    description: "Validation error. Invalid 'onProgress' in upload options. Specify a function.",
-  },
-};
-
-// Options for uploadFiles() / uploadMultipleFiles().
-export const validateFileUploadOptions = (options?: any) => {
-  if (options === undefined || options === null) return;
-  if (typeof options !== 'object' || Array.isArray(options)) {
-    throw new SkyflowError(FLOWDB_FILE_UPLOAD_OPTIONS_ERROR_CODE.INVALID_UPLOAD_OPTIONS, [], true);
-  }
-  const { timeoutMs, onProgress } = options;
-  if (timeoutMs !== undefined
-    && (typeof timeoutMs !== 'number' || !Number.isInteger(timeoutMs) || timeoutMs < 0)) {
-    throw new SkyflowError(FLOWDB_FILE_UPLOAD_OPTIONS_ERROR_CODE.INVALID_TIMEOUT, [], true);
-  }
-  if (onProgress !== undefined && typeof onProgress !== 'function') {
-    throw new SkyflowError(FLOWDB_FILE_UPLOAD_OPTIONS_ERROR_CODE.INVALID_ON_PROGRESS, [], true);
-  }
-};
-
-export const validateCollectElementOptions = (
-  options?: CollectElementOptions,
-  elementType?: string,
-) => {
+// flowDB collect-element options validator. Runs at create() time (via
+// buildCreateElementFields) so the check stays flowDB-local — `returnMockValue`
+// is a flowDB-only option (privacyDB has no equivalent). Only the type is
+// enforced: when present it must be a boolean, otherwise the mock-CVV opt-in
+// would be silently coerced to `false`.
+export const validateCollectElementOptions = (options?: CollectElementOptions) => {
   if (options
     && Object.prototype.hasOwnProperty.call(options, 'returnMockValue')
     && !coreValidators.validateBooleanOptions(options.returnMockValue)) {
     throw new SkyflowError(SKYFLOW_ERROR_CODE.INVALID_BOOLEAN_OPTIONS, ['returnMockValue'], true);
   }
-  validateFileNameOption(options as Record<string, any>, elementType);
-  if (options && Object.prototype.hasOwnProperty.call(options, 'stripImageMetadata')) {
-    if (!coreValidators.validateBooleanOptions(options.stripImageMetadata)) {
-      throw new SkyflowError(SKYFLOW_ERROR_CODE.INVALID_BOOLEAN_OPTIONS, ['stripImageMetadata'], true);
-    }
-    if (elementType !== undefined && elementType !== ElementType.FILE_INPUT
-      && elementType !== ElementType.MULTI_FILE_INPUT) {
-      throw new SkyflowError(FLOWDB_FILE_NAME_ERROR_CODE.STRIP_METADATA_NOT_SUPPORTED, [], true);
-    }
+  // FlowDB's upload API returns no file metadata, so asking for it is refused
+  // rather than silently ignored. `false` (the shared default) is accepted.
+  // Not in the public type; checked for untyped (JS) callers.
+  if ((options as Record<string, unknown> | undefined)?.returnFileMetadata === true) {
+    throw new SkyflowError(
+      FLOWDB_COLLECT_CONTAINER_ERROR_CODE.RETURN_FILE_METADATA_NOT_SUPPORTED, [], true,
+    );
   }
 };
 

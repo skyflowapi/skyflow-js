@@ -22,15 +22,10 @@ import {
   replaceCVVTokensInResponse,
 } from '../api-utils/collect';
 import {
-  beginUploadSession,
-  cancelUploadSessions,
-  endUploadSession,
   toFlowDBError,
   uploadFileInputElements,
   uploadMultiFileElement,
 } from '../api-utils/file-upload';
-import { FILE_UPLOAD_MESSAGES, FileUploadWireOptions } from '../utils/common';
-import { fileValidation } from '../utils/helpers';
 
 // A per-request client from the clientConfig the container sends with each
 // file message, carrying the container's custom error messages.
@@ -51,19 +46,6 @@ export default class FrameElementInit extends CoreFrameElementInit {
   static startFrameElement = () => {
     FrameElementInit.frameEle = new FrameElementInit();
   };
-
-  // flowvault's file rules (Android parity) for the live validation of file
-  // elements; skyflow-js keeps the shared core rules.
-  // eslint-disable-next-line class-methods-use-this
-  protected getFileValidator() {
-    return fileValidation;
-  }
-
-  // flowvault supports the `fileName` option on FILE_INPUT elements.
-  // eslint-disable-next-line class-methods-use-this
-  protected allowsCustomFileName() {
-    return true;
-  }
 
   // eslint-disable-next-line class-methods-use-this
   protected dispatchCollectRequest(
@@ -142,21 +124,13 @@ export default class FrameElementInit extends CoreFrameElementInit {
   // full failure is posted as is (it carries errorResponse); an error thrown
   // before any upload is posted as { error }.
   protected handleFileUploadRequest(event: MessageEvent): void {
-    // The container's cancelFileUploads(): stop the uploads it names.
-    if (event?.data?.data?.type === FILE_UPLOAD_MESSAGES.CANCEL) {
-      cancelUploadSessions(event.data.data.uploadIds);
-      return;
-    }
     if (event?.data?.data?.type !== COLLECT_TYPES.FILE_UPLOAD) return;
     const { clientConfig, errorMessages } = event.data;
-    const wire: FileUploadWireOptions | undefined = event.data.data.uploadOptions;
-    const session = beginUploadSession(wire, this.progressReporter(wire));
     const fileElements = this.iframeFormList.filter(
       (element) => element && element.fieldType === ELEMENTS.FILE_INPUT.name,
     );
     const post = (data: any) => window?.parent.postMessage({
       type: ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_FILE_CALL_RESPONSE + this.containerId,
-      uploadId: wire?.uploadId,
       data,
     }, this.clientMetaData?.clientDomain);
     Promise.resolve()
@@ -164,37 +138,23 @@ export default class FrameElementInit extends CoreFrameElementInit {
         fileElements,
         createRequestClient(clientConfig, errorMessages),
         clientConfig?.authToken as string,
-        session,
       ))
       .then(({ response }) => post(response))
-      .catch((error: any) => post({ error: toFlowDBError(error) }))
-      .finally(() => endUploadSession(wire));
-  }
-
-  // Posts an upload's progress to the page, tagged with its uploadId.
-  private progressReporter(wire?: FileUploadWireOptions) {
-    return (bytesUploaded: number, totalBytes: number) => window?.parent.postMessage({
-      type: FILE_UPLOAD_MESSAGES.PROGRESS,
-      uploadId: wire?.uploadId,
-      bytesUploaded,
-      totalBytes,
-    }, this.clientMetaData?.clientDomain);
+      .catch((error: any) => post({ error: toFlowDBError(error) }));
   }
 
   // Element uploadMultipleFiles() (MULTIPLE_UPLOAD_FILES:<element>): uploads the
   // files of the addressed MULTI_FILE_INPUT element. `options` is the optional
-  // metaData inserted as a record per file before its upload.
+  // metaData inserted as a record per file before its upload. Both the result
+  // and a rejection are posted back as is, as in skyflow-js.
   protected handleMultiFileMessages(event: MessageEvent): void {
     this.iframeFormList.forEach((inputElement) => {
       if (!inputElement || inputElement.fieldType !== ELEMENTS.MULTI_FILE_INPUT.name) return;
       const messageName = `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES}:${inputElement.iFrameName}`;
       if (event?.data?.name !== messageName) return;
       const { clientConfig, options, errorMessages } = event.data;
-      const wire: FileUploadWireOptions | undefined = event.data.uploadOptions;
-      const session = beginUploadSession(wire, this.progressReporter(wire));
       const post = (data: any) => window?.parent.postMessage({
         type: `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES_RESPONSE}:${inputElement.iFrameName}`,
-        requestId: event.data.requestId,
         data,
       }, this.clientMetaData?.clientDomain);
       uploadMultiFileElement(
@@ -202,11 +162,15 @@ export default class FrameElementInit extends CoreFrameElementInit {
         createRequestClient(clientConfig, errorMessages),
         clientConfig?.authToken as string,
         options,
-        session,
       )
-        .then(({ response }) => post(response))
-        .catch((error: any) => post({ error: toFlowDBError(error) }))
-        .finally(() => endUploadSession(wire));
+        .then(post)
+        .catch((error: any) => {
+          // A { errorResponse } or { error } result is posted as is; anything
+          // thrown unexpectedly becomes { error }.
+          const isShaped = !(error instanceof Error)
+            && (error?.errorResponse || error?.error !== undefined);
+          post(isShaped ? error : { error: toFlowDBError(error) });
+        });
     });
   }
 }

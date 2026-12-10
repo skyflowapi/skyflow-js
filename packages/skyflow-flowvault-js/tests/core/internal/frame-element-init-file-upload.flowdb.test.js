@@ -88,15 +88,6 @@ describe('handleFileUploadRequest', () => {
     }, 'http://localhost.com');
   });
 
-  test('echoes the uploadId so the container can match its reply', async () => {
-    uploadFileInputElements.mockResolvedValue({ success: true, response: { fileUploadResponse: [] } });
-    makeInstance().handleFileUploadRequest(uploadEvent({
-      type: 'FILE_UPLOAD', uploadOptions: { uploadId: 'up-9' },
-    }));
-    await flush();
-    expect(postMessage.mock.calls.find(([m]) => m.type === FILE_REPLY)[0].uploadId).toBe('up-9');
-  });
-
   test('posts a partial result as is', async () => {
     const response = { errorResponse: [{ error: { message: 'denied' } }] };
     uploadFileInputElements.mockResolvedValue({ success: false, response });
@@ -130,8 +121,8 @@ describe('handleMultiFileMessages', () => {
   });
 
   test('uploads the addressed element with its metaData and posts the response', async () => {
-    const response = { fileUploadResponse: [{ skyflowId: 'id-1' }] };
-    uploadMultiFileElement.mockResolvedValue({ success: true, response });
+    const response = { fileUploadResponse: [{ skyflowId: 'id-1', httpCode: 200 }] };
+    uploadMultiFileElement.mockResolvedValue(response);
     makeInstance().handleMultiFileMessages(multiEvent('el-multi', { owner: 'u1' }));
     await flush();
 
@@ -146,13 +137,12 @@ describe('handleMultiFileMessages', () => {
     }, 'http://localhost.com');
   });
 
-  test('echoes the element call\'s requestId', async () => {
-    uploadMultiFileElement.mockResolvedValue({ success: true, response: { fileUploadResponse: [] } });
-    const event = multiEvent('el-multi');
-    event.data.requestId = 'req-5';
-    makeInstance().handleMultiFileMessages(event);
+  test('posts a rejected { errorResponse } or { error } as is', async () => {
+    const rejected = { errorResponse: [{ error: { httpCode: 400, message: 'No file selected' } }] };
+    uploadMultiFileElement.mockRejectedValue(rejected);
+    makeInstance().handleMultiFileMessages(multiEvent('el-multi'));
     await flush();
-    expect(postMessage.mock.calls.find(([m]) => m.type === MULTI_REPLY)[0].requestId).toBe('req-5');
+    expect(replyData(MULTI_REPLY)).toEqual(rejected);
   });
 
   test('posts { error } when the upload rejects', async () => {

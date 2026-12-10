@@ -193,54 +193,25 @@ export interface FlowDBFileUploadResponseBody {
   records: FlowDBFileUploadResponseObject[];
 }
 
-// Public upload response (surfaced to the SDK consumer).
-
-// Metadata of the uploaded file. FlowDB's upload API does not return file
-// metadata, so the SDK builds it from the File the user selected. `fileName`
-// is present only when the name was sent to FlowDB (`preserveFileName: true`).
-export interface FileUploadMetadata {
-  fileName?: string;
-  fileSize: number;
-  fileType: string;
-}
-
-// What happened to one file, like the Java SDK's UploadStatus:
-//   UPLOADED  the file reached storage.
-//   FAILED    the upload to the signed URL was attempted and failed.
-//   SKIPPED   no upload was attempted (validation, the upload request, the
-//             returned record or the metaData insert failed first).
-export const FileUploadStatus = {
-  UPLOADED: 'UPLOADED',
-  FAILED: 'FAILED',
-  SKIPPED: 'SKIPPED',
-} as const;
-export type FileUploadStatusValue = typeof FileUploadStatus[keyof typeof FileUploadStatus];
+// Public upload response (surfaced to the SDK consumer). Same shape as
+// skyflow-js, in flowvault naming (`skyflowId`) and with flowvault's error
+// shape ({ httpCode, message }).
 
 // A file that reached storage. `httpCode` is the code FlowDB returned for its
-// record (200 when none was given). `fileMetadata` is present only when the
-// element sets `returnFileMetadata: true`.
+// record (200 when none was given), as on collect records. There is no
+// `fileMetadata`: FlowDB's upload API returns none, so `returnFileMetadata` is
+// not supported yet.
 export interface FileUploadRecord {
   skyflowId: string;
-  tableName: string;
-  column: string;
   httpCode: number;
-  uploadStatus: typeof FileUploadStatus.UPLOADED;
-  fileMetadata?: FileUploadMetadata;
 }
 
-// A file that did not reach storage. `skyflowId` is present when FlowDB had
-// already created or matched the record before the file failed.
-// `tableName` and `column` identify the element; `fileName` is the name of the
-// selected file that failed (absent when the failure is not about one file).
-// `requestId` is the x-request-id of the upload request, when one was made.
+// A file that did not reach storage. `skyflowId` is present when the file's
+// record exists anyway (FlowDB created it, or it was named or inserted for the
+// upload), so the caller can delete or reuse it.
 export interface FileUploadError {
-  skyflowId?: string;
-  tableName?: string;
-  column?: string;
-  fileName?: string;
-  requestId?: string;
-  uploadStatus: typeof FileUploadStatus.FAILED | typeof FileUploadStatus.SKIPPED;
   error: FlowDBFullError;
+  skyflowId?: string;
 }
 
 export interface UploadFilesResponse {

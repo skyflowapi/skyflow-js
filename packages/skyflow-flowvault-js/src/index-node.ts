@@ -17,7 +17,6 @@ import Skyflow from './skyflow';
 export {
   CollectElementInput,
   CollectElementOptions,
-  FileUploadOptions,
   CollectElementUpdateOptions,
   ICollectOptions as CollectOptions,
   IFlowDBUpsertOptions as UpsertOptions,
@@ -59,8 +58,6 @@ export {
   UploadFilesResponse,
   FileUploadRecord,
   FileUploadError,
-  FileUploadMetadata,
-  FileUploadStatus,
 } from './internal/internal-types';
 
 // flowDB's public ElementType (base only) is exported from ./utils/common above;

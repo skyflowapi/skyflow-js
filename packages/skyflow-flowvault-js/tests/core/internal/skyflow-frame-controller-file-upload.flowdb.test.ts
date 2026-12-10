@@ -20,7 +20,7 @@ jest.mock('@core/utils/bus-events', () => ({
 
 import * as busEvents from '@core/utils/bus-events';
 import SkyflowFrameController from '../../../src/internal/skyflow-frame/skyflow-frame-controller';
-import { FileUploadSession, uploadFileInputElements } from '../../../src/api-utils/file-upload';
+import { uploadFileInputElements } from '../../../src/api-utils/file-upload';
 
 const nodeCrypto = require('crypto');
 
@@ -94,7 +94,7 @@ describe('flowDB SkyflowFrameController — file upload', () => {
 
     expect(busEvents.getAccessToken).toHaveBeenCalledWith('client-uuid');
     expect(uploadFileInputElements).toHaveBeenCalledWith(
-      [fileElement], flowDBClient, 'access-token', expect.any(FileUploadSession),
+      [fileElement], flowDBClient, 'access-token',
     );
     expect(callback).toHaveBeenCalledWith(response);
   });
@@ -121,58 +121,6 @@ describe('flowDB SkyflowFrameController — file upload', () => {
     expect(callback).toHaveBeenCalledWith({
       error: { httpCode: 400, message: 'No FILE_INPUT element found in the container.' },
     });
-  });
-
-  it('gives the upload a session with the timeout and posts its progress', async () => {
-    (uploadFileInputElements as jest.Mock).mockImplementation(
-      async (_elements, _client, _token, session: FileUploadSession) => {
-        session.setTotalBytes(10);
-        session.addUploadedBytes(4);
-        return { success: true, response: { fileUploadResponse: [] } };
-      },
-    );
-    const postMessage = jest.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
-    makeController().handleExtraCollectRequest({
-      type: 'FILE_UPLOAD',
-      containerId: 'c1',
-      uploadOptions: { uploadId: 'up-1', timeoutMs: 5000, reportProgress: true },
-    }, jest.fn());
-    await flush();
-    const session = (uploadFileInputElements as jest.Mock).mock.calls[0][3];
-    expect(session.timeoutMs).toBe(5000);
-    expect(postMessage).toHaveBeenCalledWith({
-      type: 'FLOWVAULT_FILE_UPLOAD_PROGRESS', uploadId: 'up-1', bytesUploaded: 4, totalBytes: 10,
-    }, 'http://localhost');
-  });
-
-  it('cancels a running upload by its id', async () => {
-    let session: FileUploadSession | undefined;
-    (uploadFileInputElements as jest.Mock).mockImplementation(
-      (_elements, _client, _token, s: FileUploadSession) => {
-        session = s;
-        return new Promise(() => {});
-      },
-    );
-    const controller = makeController();
-    controller.handleExtraCollectRequest({
-      type: 'FILE_UPLOAD', containerId: 'c1', uploadOptions: { uploadId: 'up-2' },
-    }, jest.fn());
-    await flush();
-    const callback = jest.fn();
-    controller.handleExtraCollectRequest({ type: 'FLOWVAULT_FILE_UPLOAD_CANCEL', uploadIds: ['up-2'] }, callback);
-    expect(session?.isCancelled).toBe(true);
-    expect(callback).toHaveBeenCalledWith({});
-  });
-
-  it('starts an upload cancelled when its cancel arrived first', async () => {
-    (uploadFileInputElements as jest.Mock).mockResolvedValue({ success: true, response: {} });
-    const controller = makeController();
-    controller.handleExtraCollectRequest({ type: 'FLOWVAULT_FILE_UPLOAD_CANCEL', uploadIds: ['up-3'] }, jest.fn());
-    controller.handleExtraCollectRequest({
-      type: 'FILE_UPLOAD', containerId: 'c1', uploadOptions: { uploadId: 'up-3' },
-    }, jest.fn());
-    await flush();
-    expect((uploadFileInputElements as jest.Mock).mock.calls[0][3].isCancelled).toBe(true);
   });
 
   it('calls back { error } when the access token cannot be fetched', async () => {

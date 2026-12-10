@@ -39,6 +39,7 @@ Skyflow's Flow vault JavaScript SDK lets you securely collect, tokenize, and rev
   - [Upload a file with a file element](#upload-a-file-with-a-file-element)
   - [Upload multiple files with a composable element](#upload-multiple-files-with-a-composable-element)
   - [File upload response](#file-upload-response)
+  - [Differences from skyflow-js](#differences-from-skyflow-js)
 - [**Securely revealing data client-side**](#securely-revealing-data-client-side)
   - [Using Skyflow Elements to reveal data](#using-skyflow-elements-to-reveal-data)
   - [UI Error for Reveal Elements](#ui-error-for-reveal-elements)
@@ -2113,6 +2114,8 @@ await container.collect();      // non-file elements
 await container.uploadFiles();  // file elements
 ```
 
+The bearer token's role needs a policy that allows `CREATE` on the table to upload into a new record, or `UPDATE` to upload into an existing record.
+
 ## Upload a file with a file element
 
 `ElementType.FILE_INPUT` works in Collect and Composable containers.
@@ -2125,7 +2128,7 @@ const fileElement = container.create(
     type: Skyflow.ElementType.FILE_INPUT,
     tableName: 'users',          // required
     column: 'kyc',               // required, a file column
-    skyflowId: '<record id>',    // optional; FlowDB creates a new record when omitted. An empty value is rejected.
+    skyflowId: '<record id>',    // optional; FlowDB creates a new record when omitted or empty
     label: 'Upload KYC',
     inputStyles: {}, labelStyles: {}, errorTextStyles: {},
   },
@@ -2134,7 +2137,6 @@ const fileElement = container.create(
     allowedFileType: ['.pdf', '.png'],
     blockEmptyFiles: true,
     preserveFileName: true,
-    returnFileMetadata: true,
   },
 );
 fileElement.mount('#kyc');
@@ -2142,22 +2144,17 @@ fileElement.mount('#kyc');
 const response = await container.uploadFiles();
 ```
 
-File element options:
+File elements take the same options as in skyflow-js, except `returnFileMetadata` (see [Differences from skyflow-js](#differences-from-skyflow-js)):
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `allowedFileType` | any type | Types the element accepts. Each entry is an extension (`'.pdf'` or `'pdf'`), an exact MIME type (`'application/pdf'`) or a MIME wildcard (`'image/*'`). Extensions are matched against the file name's extension, MIME entries against the type the browser reports. |
+| `allowedFileType` | any type | File types the element accepts, such as `['.pdf', '.png']`. Each entry is matched against the MIME type the browser reports for the file. |
 | `blockEmptyFiles` | `false` | Rejects files with a size of 0 bytes. |
-| `maxFileSize` | `32000000` | `MULTI_FILE_INPUT` only. Largest accepted file, in bytes. A `FILE_INPUT` element always accepts up to 32 MB. |
-| `maxFileCount` | `4` | `MULTI_FILE_INPUT` only. Most files that can be selected. |
 | `preserveFileName` | `true` | Sends the file's own name. With `false`, no name is sent and FlowDB generates one. |
-| `fileName` | none | `FILE_INPUT` only. Uploads the file under this name instead of its own, whatever `preserveFileName` says. It uses the same character rule as file names. Change it later with `element.update({ fileName })`, or pass `null` to clear it. |
-| `stripImageMetadata` | `false` | Removes identifying metadata from JPEG photos before upload: GPS location, capture dates, camera and lens make and model, software, artist, owner, serial numbers, the camera maker's notes, XMP, and Photoshop/IPTC data (which can hold city, country and dates). Orientation and other image settings are kept, and the image itself isn't re-encoded, so quality is unchanged. Can also be changed with `element.update()`. A JPEG that can't be processed isn't uploaded; it comes back in `errorResponse` with `Could not remove image metadata before upload.` Other file types are uploaded as they are. `fileSize` in `fileMetadata` is the size of the file actually uploaded. |
-| `returnFileMetadata` | `false` | Adds `fileMetadata` (`fileName`, `fileSize`, `fileType`) to each response entry. FlowDB's upload API returns no metadata, so the SDK builds it from the selected file. `fileName` is left out when `preserveFileName` is `false`. |
+| `maxFileSize` | `32000000` | `MULTI_FILE_INPUT` only. Largest accepted file, in bytes. A `FILE_INPUT` element accepts up to 32 MB. |
+| `maxFileCount` | `4` | `MULTI_FILE_INPUT` only. Most files that can be selected. |
 
-Files with the extension `.zip`, `.exe`, `.rar`, `.deb` or `.apk` (or the matching MIME type) are always rejected, whatever `allowedFileType` says.
-
-An optional file element with no file selected is skipped: `uploadFiles()` leaves it out, and `uploadMultipleFiles()` resolves with an empty `fileUploadResponse`.
+Files that the browser reports as `application/zip`, `application/vnd.rar`, `application/vnd.debian.binary-package` or `application/vnd.microsoft.portable-executable` are always rejected.
 
 ## Upload multiple files with a composable element
 
@@ -2177,30 +2174,7 @@ composable.mount('#attachments');
 const response = await multiFileElement.uploadMultipleFiles({ owner: 'user-123' });
 ```
 
-## Upload timeout, progress and cancellation
-
-`uploadFiles(options?)` and `uploadMultipleFiles(metaData?, options?)` take optional upload options:
-
-| Option | Default | Description |
-| --- | --- | --- |
-| `timeoutMs` | no timeout | Fails any request of the upload that takes longer than this many milliseconds. A file whose upload times out comes back in `errorResponse`. |
-| `onProgress` | none | Called as bytes are sent, with `(bytesUploaded, totalBytes)` across all files of this upload. |
-
-```javascript
-const pending = container.uploadFiles({
-  timeoutMs: 60000,
-  onProgress: (bytesUploaded, totalBytes) => {
-    progressBar.value = Math.round((bytesUploaded / totalBytes) * 100);
-  },
-});
-
-// Later, for example from a Cancel button:
-container.cancelFileUploads();
-```
-
-`cancelFileUploads()` on a Collect or Composable container stops the container's uploads that are still running, including those started with an element's `uploadMultipleFiles()`. Files that were already uploaded stay uploaded. Every other file comes back in `errorResponse` with the message `Upload cancelled.`. With `uploadStatus: 'FAILED'` its upload had started; with `'SKIPPED'` it never started. When no upload is running, `cancelFileUploads()` does nothing.
-
-Cancelling doesn't stop a request to the vault that is already in flight: the request for upload links, or the record insert when `uploadMultipleFiles()` has `metaData`. Those requests can still create records, and their files are then not uploaded. Each such entry in `errorResponse` carries the record's `skyflowId`, so you can delete or reuse the record.
+`uploadMultipleFiles()` rejects with `{ errorResponse: [{ error }] }` when no file is selected, and when the selection breaks a rule: too many files, or a file with the wrong type, size or name.
 
 ## File upload response
 
@@ -2209,58 +2183,47 @@ When every file is uploaded, `uploadFiles()` and `uploadMultipleFiles()` resolve
 ```javascript
 {
   fileUploadResponse: [
-    {
-      skyflowId: 'a8f3ed5d-55eb-4f32-bf7e-2dbf4b9d9097',
-      tableName: 'users',
-      column: 'kyc',
-      httpCode: 200,
-      uploadStatus: 'UPLOADED',
-      fileMetadata: { fileName: 'kyc.pdf', fileSize: 204800, fileType: 'application/pdf' }, // only with returnFileMetadata
-    },
+    { skyflowId: 'a8f3ed5d-55eb-4f32-bf7e-2dbf4b9d9097', httpCode: 200 },
   ],
 }
 ```
-
-Up to 5 files are sent to storage at the same time; the rest wait their turn.
 
 When any file fails, the promise rejects with the files that failed in `errorResponse`, plus the files that were uploaded in `fileUploadResponse`:
 
 ```javascript
 {
   fileUploadResponse: [
-    {
-      skyflowId: 'a8f3ed5d-55eb-4f32-bf7e-2dbf4b9d9097',
-      tableName: 'users',
-      column: 'kyc',
-      httpCode: 200,
-      uploadStatus: 'UPLOADED',
-    },
+    { skyflowId: 'a8f3ed5d-55eb-4f32-bf7e-2dbf4b9d9097', httpCode: 200 },
   ],
   errorResponse: [
-    {
-      skyflowId: '77ea0577-894a-4a42-90a9-51b0eaf97161', // present when the record exists
-      tableName: 'users',
-      column: 'kyc',
-      fileName: 'passport.pdf',      // the selected file that failed, when the error is about one file
-      requestId: 'b2c1f7e0-...',     // the upload request's ID, when the request was made
-      uploadStatus: 'SKIPPED',       // 'FAILED' when the file was sent and the upload failed
-      error: { httpCode: 404, message: 'Invalid request. skyflowID 77ea0577-... is invalid. Specify a valid skyflowID.' },
-    },
+    { error: { httpCode: 404, message: 'Invalid request. skyflowID 77ea0577-... is invalid. Specify a valid skyflowID.' } },
   ],
 }
 ```
 
-`uploadStatus` tells you what happened to each file:
+When a file's record exists but the file itself wasn't stored, its `errorResponse` entry also has that record's `skyflowId`, so you can delete or reuse the record: `{ error: { … }, skyflowId: '…' }`. This happens when sending the file to its signed URL fails, because FlowDB creates the record before the file is sent. It also happens when the upload fails for a record you named with `skyflowId`, or one inserted for `metaData`.
 
-| Value | Meaning |
-| --- | --- |
-| `UPLOADED` | The file reached storage. |
-| `FAILED` | The file was sent to storage and the upload failed. |
-| `SKIPPED` | The file was never sent, because validation, the upload request, its record or the `metaData` insert failed first. |
-
-Before a file is sent, each record FlowDB returns is checked against the request (table, and `skyflowId` when one was given). A file whose record doesn't match isn't sent and gets an error entry.
+When the `metaData` insert of `uploadMultipleFiles()` fails, or returns no records, the promise rejects once with `{ error }`, and no file is uploaded.
 
 If the upload can't start (for example, no elements, or elements not mounted), the promise rejects with a `SkyflowError`.
+
+A file in `fileUploadResponse` has reached storage, but FlowDB still scans it before it can be downloaded, and the scan can fail. To check, get the record: its file column has a `fileStatus` of `PENDING`, `READY`, `FAILED` or `SCAN_ERROR`.
+
+## Differences from skyflow-js
+
+FlowDB's upload API works differently from the vault upload API that skyflow-js uses, so a few things differ:
+
+| | skyflow-js | skyflow-flowvault-js |
+| --- | --- | --- |
+| Upload flow | One request per file to the vault, with the bearer token. | One request for upload links for all the files, then each file is sent to its own signed URL, without the bearer token. Before a file is sent, the record FlowDB returns for it is checked against the request (table, and `skyflowId` when one was given); a file whose record doesn't match isn't sent and gets an error entry. |
+| `preserveFileName: false` | The SDK generates a name and sends it. | No name is sent, and FlowDB generates one. |
+| `returnFileMetadata` | Adds the vault's `fileMetadata` to each response entry. | Not supported yet: FlowDB's upload API returns no file metadata. `returnFileMetadata: true` throws an error when the element is created. |
+| Key names | `table`, `skyflowID`, and `skyflow_id` in responses. | `tableName`, `skyflowId`, and `skyflowId` in responses. |
+| Errors | `SkyflowError`, with `{ code, description }`. | `SkyflowError`, with `{ httpCode, message }`, as for other flowvault calls. |
+| `MULTI_FILE_INPUT` | Not rejected in a Collect container. | Composable containers only; rejected in a Collect container. |
+| `uploadMultipleFiles()` with `metaData` | The record insert succeeds or fails as a whole. | FlowDB can fail single records of the insert. A file whose record failed isn't uploaded and gets its own entry in `errorResponse`. |
+| Failed file whose record exists | The entry has only `error`. Without `metaData`, the vault creates the record and stores the file in one request, so a failed file leaves no record behind. | The entry also has the record's `skyflowId`. FlowDB creates the record before the file is sent, so a file that fails to send leaves a record behind. |
+| Optional `FILE_INPUT` with no file | Sent to the vault. | Not sent: there are no bytes to send to a signed URL. The element gets a `No File Selected` entry in `errorResponse`, so `uploadFiles()` rejects, and the other elements still upload. |
 
 File render (`renderFile()`) and file download are not supported in FlowVault yet.
 

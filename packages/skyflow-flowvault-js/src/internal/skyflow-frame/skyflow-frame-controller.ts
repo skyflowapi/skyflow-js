@@ -32,16 +32,8 @@ import {
   fetchRecordsByTokenIdFlowDB,
   formatRecordsForClientFlowDB,
 } from '../../api-utils/reveal';
-import {
-  beginUploadSession,
-  cancelUploadSessions,
-  endUploadSession,
-  uploadFileInputElements,
-  toFlowDBError,
-} from '../../api-utils/file-upload';
-import {
-  FILE_UPLOAD_MESSAGES, FileUploadWireOptions, IRevealRecord, MessageType,
-} from '../../utils/common';
+import { uploadFileInputElements, toFlowDBError } from '../../api-utils/file-upload';
+import { IRevealRecord, MessageType } from '../../utils/common';
 import { getSDKNameAndVersion } from '../../utils/helpers';
 import { printLog, parameterizedString } from '../../utils/logs-helper';
 import {
@@ -87,22 +79,7 @@ class SkyflowFrameController
   // (validation, FlowDB, signed-URL PUT, or a partial result) calls back
   // { error }, which the container rejects with — same contract as skyflow-js.
   protected handleExtraCollectRequest(data: any, callback: (response: any) => void): void {
-    // The container's cancelFileUploads(): stop the uploads it names.
-    if (data?.type === FILE_UPLOAD_MESSAGES.CANCEL) {
-      cancelUploadSessions(data.uploadIds);
-      callback({});
-      return;
-    }
     if (data?.type !== COLLECT_TYPES.FILE_UPLOAD) return;
-    const wire: FileUploadWireOptions | undefined = data.uploadOptions;
-    const session = beginUploadSession(wire, (bytesUploaded, totalBytes) => {
-      window.parent.postMessage({
-        type: FILE_UPLOAD_MESSAGES.PROGRESS,
-        uploadId: wire?.uploadId,
-        bytesUploaded,
-        totalBytes,
-      }, this.clientDomain);
-    });
     printLog(parameterizedString(logs.infoLogs.CAPTURE_EVENT,
       CLASS_NAME, ELEMENT_EVENTS_TO_IFRAME.FILE_UPLOAD),
     MessageType.LOG, this.context.logLevel);
@@ -113,15 +90,13 @@ class SkyflowFrameController
         this.getFileInputElements(data.elementIds || [], data.containerId),
         client,
         authToken as string,
-        session,
       ))
       .then(({ success, response }) => {
         callback(success ? response : { error: response });
       })
       .catch((error: any) => {
         callback({ error: toFlowDBError(error) });
-      })
-      .finally(() => endUploadSession(wire));
+      });
   }
 
   // The FILE_INPUT form elements of a COLLECT container. Each element lives in its
