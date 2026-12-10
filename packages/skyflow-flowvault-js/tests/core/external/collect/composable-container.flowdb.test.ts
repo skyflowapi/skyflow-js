@@ -314,23 +314,13 @@ describe('flowDB composable collect container', () => {
       container.mount('#composable');
       return container;
     };
-    // The frame echoes the uploadId (uuid is mocked to '1234').
-    const respond = (data: any, origin = properties.IFRAME_SECURE_ORIGIN, uploadId = mockUuid) => {
+    // The container id is the mocked uuid '1234'.
+    const respond = (data: any, origin = properties.IFRAME_SECURE_ORIGIN) => {
       window.dispatchEvent(new MessageEvent('message', {
         origin,
-        data: { type: ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_FILE_CALL_RESPONSE + '1234', uploadId, data },
+        data: { type: ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_FILE_CALL_RESPONSE + '1234', data },
       }));
     };
-
-    it('ignores a reply meant for another upload', async () => {
-      const container = mountContainer();
-      const result = container.uploadFiles();
-      await flush();
-      respond({ errorResponse: [{ error: { message: 'other upload' } }] }, properties.IFRAME_SECURE_ORIGIN, 'other-id');
-      const response = { fileUploadResponse: [{ skyflowId: 'id-1' }] };
-      respond(response);
-      await expect(result).resolves.toEqual(response);
-    });
 
     it('rejects NO_ELEMENTS_IN_COMPOSABLE when no elements are added', async () => {
       const container = new ComposableContainer(metaData, context, { layout: [1] });
@@ -390,50 +380,6 @@ describe('flowDB composable collect container', () => {
       getBearerToken.mockImplementationOnce(() => Promise.reject(new Error('no token')));
       await expect(container.uploadFiles()).rejects.toBeInstanceOf(SkyflowFlowDBError);
     });
-
-    const requestsNamed = (spy: jest.SpyInstance, name: string) => spy.mock.calls
-      .filter(([eventName]) => eventName === name).map(([, payload]) => payload);
-    const CALL_REQUESTS = `${ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CALL_REQUESTS}1234`;
-
-    it('sends the upload options and feeds onProgress from progress messages', async () => {
-      const container = mountContainer();
-      const emitEventSpy = jest.spyOn(container as any, 'emitEvent');
-      const onProgress = jest.fn();
-      const result = container.uploadFiles({ timeoutMs: 1000, onProgress });
-      await flush();
-      expect(requestsNamed(emitEventSpy, CALL_REQUESTS)[0].data.uploadOptions).toEqual({
-        uploadId: mockUuid, timeoutMs: 1000, reportProgress: true,
-      });
-      window.dispatchEvent(new MessageEvent('message', {
-        origin: properties.IFRAME_SECURE_ORIGIN,
-        data: {
-          type: 'FLOWVAULT_FILE_UPLOAD_PROGRESS', uploadId: mockUuid, bytesUploaded: 1, totalBytes: 2,
-        },
-      }));
-      expect(onProgress).toHaveBeenCalledWith(1, 2);
-      respond({ fileUploadResponse: [] });
-      await result;
-    });
-
-    it('rejects invalid upload options', async () => {
-      const container = mountContainer();
-      await expect(container.uploadFiles({ timeoutMs: 'soon' } as any)).rejects.toBeInstanceOf(SkyflowError);
-    });
-
-    it('cancelFileUploads() sends a cancel naming the running upload, and nothing when idle', async () => {
-      const container = mountContainer();
-      const emitEventSpy = jest.spyOn(container as any, 'emitEvent');
-      container.cancelFileUploads();
-      expect(requestsNamed(emitEventSpy, CALL_REQUESTS)).toHaveLength(0);
-      const result = container.uploadFiles();
-      await flush();
-      container.cancelFileUploads();
-      expect(requestsNamed(emitEventSpy, CALL_REQUESTS)[1]).toEqual(expect.objectContaining({
-        data: { type: 'FLOWVAULT_FILE_UPLOAD_CANCEL', uploadIds: [mockUuid] },
-      }));
-      respond({ fileUploadResponse: [] });
-      await result;
-    });
   });
 
   describe('registerElementListeners (uploadMultipleFiles)', () => {
@@ -459,32 +405,6 @@ describe('flowDB composable collect container', () => {
         clientConfig: { vaultURL: 'https://sb.vault.dev', vaultID: 'vault123', authToken: 'token' },
         options: { owner: 'u1' },
       }));
-    });
-
-    it('carries the element\'s upload options and rejects invalid ones', async () => {
-      const div = document.createElement('div');
-      div.id = 'composable';
-      document.body.append(div);
-      const container = new ComposableContainer(metaData, context, { layout: [1] });
-      container.create({
-        tableName: 'users', column: 'docs', type: FileElementType.MULTI_FILE_INPUT,
-      } as any);
-      const emitEventSpy = jest.spyOn(container as any, 'emitEvent');
-      container.mount('#composable');
-      emitterSpy({
-        options: {}, requestId: 'req-7', uploadOptions: { timeoutMs: 700, onProgress: () => {} },
-      }, jest.fn());
-      await new Promise((resolve) => { setTimeout(resolve, 0); });
-      const call = emitEventSpy.mock.calls.find(
-        ([name]) => String(name).startsWith(`${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES}:`),
-      );
-      expect(call![1].uploadOptions).toEqual({ uploadId: mockUuid, timeoutMs: 700, reportProgress: true });
-      expect(call![1].requestId).toBe('req-7');
-
-      const callback = jest.fn();
-      emitterSpy({ uploadOptions: { timeoutMs: -5 } }, callback);
-      // The SkyflowError itself, so the element rejects with it.
-      expect(callback).toHaveBeenCalledWith(expect.any(SkyflowError));
     });
 
     it('calls back { error } when the bearer token cannot be resolved', async () => {

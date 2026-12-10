@@ -388,7 +388,6 @@ class CollectElement<
   };
 
   update = (options: TUpdateOptions) => {
-    this.#collectVariant.validateUpdateOptions?.(options as Record<string, any>, this.elementType);
     this.#isUpdateCalled = true;
     // Normalize client-facing option keys to the internal names the SET_VALUE
     // handler (core/internal/index.ts) consumes. Variant-specific: privacyDB is

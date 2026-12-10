@@ -177,6 +177,15 @@ describe('flowDB collect container', () => {
       } as any)).toBeDefined();
     });
 
+    // A Collect container can only upload FILE_INPUT elements; MULTI_FILE_INPUT
+    // needs the Composable container's uploadMultipleFiles().
+    it('validateCreateInput: rejects a MULTI_FILE_INPUT element', () => {
+      const container = new CollectContainer(metaData, context);
+      expect(() => container.create({
+        tableName: 'users', column: 'docs', type: FileElementType.MULTI_FILE_INPUT,
+      } as any)).toThrow(SkyflowError);
+    });
+
     it('buildCreateElementFields: maps tableName to table and allowedFileType to accept', () => {
       const container = new CollectContainer(metaData, context);
       const fields = (container as any).buildCreateElementFields(
@@ -313,87 +322,6 @@ describe('flowDB collect container', () => {
       on.mockImplementation((_event, handler) => handler());
       await expect(container.uploadFiles()).resolves.toEqual(response);
       expect(on).toHaveBeenCalledWith(`SKYFLOW_FRAME_CONTROLLER_READY${mockUuid}`, expect.any(Function));
-      on.mockReset();
-    });
-
-    const uploadRequest = () => emitSpy.mock.calls.find(
-      ([name, data]) => name === `COLLECT_CALL_REQUESTS${metaData.uuid}` && data?.type === 'FILE_UPLOAD',
-    )?.[1];
-
-    it('sends the timeout and asks for progress, then feeds onProgress until the upload settles', async () => {
-      // eslint-disable-next-line global-require
-      const properties = require('@core/properties').default;
-      const container = new CollectContainer(metaData, context);
-      container.create(fileInput);
-      let reply: any;
-      emitSpy.mockImplementation((_event, _data, callback) => { reply = callback; });
-      const onProgress = jest.fn();
-      const pending = container.uploadFiles({ timeoutMs: 3000, onProgress });
-      expect(uploadRequest().uploadOptions).toEqual({
-        uploadId: mockUuid, timeoutMs: 3000, reportProgress: true,
-      });
-      const progress = (uploadId: string) => window.dispatchEvent(new MessageEvent('message', {
-        origin: properties.IFRAME_SECURE_ORIGIN,
-        data: {
-          type: 'FLOWVAULT_FILE_UPLOAD_PROGRESS', uploadId, bytesUploaded: 5, totalBytes: 9,
-        },
-      }));
-      progress('other-upload');
-      progress(mockUuid);
-      expect(onProgress).toHaveBeenCalledTimes(1);
-      expect(onProgress).toHaveBeenCalledWith(5, 9);
-      reply({ fileUploadResponse: [] });
-      await pending;
-      progress(mockUuid);
-      expect(onProgress).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      [{ timeoutMs: -1 }],
-      [{ timeoutMs: 1.5 }],
-      [{ onProgress: 'nope' }],
-      ['options'],
-    ])('rejects invalid upload options %p without sending', async (options) => {
-      const container = new CollectContainer(metaData, context);
-      container.create(fileInput);
-      const err: any = await container.uploadFiles(options as any).catch((e) => e);
-      expect(err).toBeInstanceOf(SkyflowError);
-      expect(uploadRequest()).toBeUndefined();
-    });
-
-    it('cancelFileUploads() does nothing when no upload is running', () => {
-      const container = new CollectContainer(metaData, context);
-      container.cancelFileUploads();
-      expect(emitSpy).not.toHaveBeenCalled();
-    });
-
-    it('cancelFileUploads() sends a cancel naming the running upload', () => {
-      const container = new CollectContainer(metaData, context);
-      container.create(fileInput);
-      emitSpy.mockImplementation(() => {});
-      container.uploadFiles();
-      container.cancelFileUploads();
-      expect(emitSpy).toHaveBeenCalledWith(
-        `COLLECT_CALL_REQUESTS${metaData.uuid}`,
-        { type: 'FLOWVAULT_FILE_UPLOAD_CANCEL', uploadIds: [mockUuid] },
-        expect.any(Function),
-      );
-    });
-
-    it('an upload cancelled before the controller frame is ready is sent as cancelled', async () => {
-      const container = new CollectContainer({
-        ...metaData,
-        skyflowContainer: { isControllerFrameReady: false },
-      } as any, context);
-      container.create(fileInput);
-      let ready: any;
-      on.mockImplementation((_event, handler) => { ready = handler; });
-      replyWith({ fileUploadResponse: [] });
-      const pending = container.uploadFiles();
-      container.cancelFileUploads();
-      ready();
-      await pending;
-      expect(uploadRequest().uploadOptions).toEqual({ uploadId: mockUuid, cancelled: true });
       on.mockReset();
     });
   });

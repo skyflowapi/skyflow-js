@@ -135,9 +135,11 @@ describe('Validation card number and Expiry Date', () => {
   });
 
   test('validate expiry date with next month, MM/YY', () => {
+    // Day 1 so the rollover from December lands in January of the next year.
     const currentDate = new Date();
-    const expiryDate = `${currentDate.getMonth()+2}/${currentDate.getFullYear().toString().slice(-2)}`;
-    console.log("Current Date: ", currentDate, expiryDate);
+    const nextMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+    const month = String(nextMonth.getMonth() + 1).padStart(2, '0');
+    const expiryDate = `${month}/${nextMonth.getFullYear().toString().slice(-2)}`;
 
     expect(validateExpiryDate(expiryDate, "MM/YY")).toBe(true);
   });

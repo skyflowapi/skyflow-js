@@ -10,7 +10,6 @@
 //   B2 — a privacyDB-shaped additionalFields passed validation, then the impl
 //        dropped the data and POSTed a record keyed "undefined".
 import SkyflowError from '@core/errors';
-import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import {
   validateFlowDBUpsertOptions,
   validateFlowDBAdditionalFieldsInCollect,
@@ -153,6 +152,16 @@ describe('validateCollectElementOptions', () => {
     expect(() => validateCollectElementOptions({ returnMockValue: 1 as any }))
       .toThrow(SkyflowError);
   });
+
+  test('rejects returnFileMetadata: true (not supported for Flow vaults yet)', () => {
+    expect(() => validateCollectElementOptions({ returnFileMetadata: true } as any))
+      .toThrow(/'returnFileMetadata' is not supported for Flow vaults yet/);
+  });
+
+  test('accepts returnFileMetadata: false', () => {
+    expect(() => validateCollectElementOptions({ returnFileMetadata: false } as any))
+      .not.toThrow();
+  });
 });
 
 describe('validateRevealElementRecords', () => {
@@ -274,47 +283,17 @@ describe('validateCollectElementInput', () => {
   });
 });
 
-describe('fileName option', () => {
+describe('validateCollectContainerElementType', () => {
   // eslint-disable-next-line global-require
-  const { validateFileNameOption, FLOWDB_FILE_NAME_ERROR_CODE } = require('../../src/utils/validators');
-  const invalid = FLOWDB_FILE_NAME_ERROR_CODE.INVALID_FILE_NAME_OPTION.description;
+  const { validateCollectContainerElementType, FLOWDB_COLLECT_CONTAINER_ERROR_CODE } = require('../../src/utils/validators');
 
-  test('accepts a valid name on a FILE_INPUT element, and no option at all', () => {
-    expect(() => validateCollectElementOptions({ fileName: 'passport-front.pdf' }, 'FILE_INPUT')).not.toThrow();
-    expect(() => validateCollectElementOptions({}, 'MULTI_FILE_INPUT')).not.toThrow();
+  test('rejects MULTI_FILE_INPUT in a Collect container', () => {
+    expect(() => validateCollectContainerElementType('MULTI_FILE_INPUT'))
+      .toThrow(FLOWDB_COLLECT_CONTAINER_ERROR_CODE.MULTI_FILE_INPUT_NOT_SUPPORTED.description);
   });
 
-  test('rejects it on any other element type', () => {
-    expect(() => validateCollectElementOptions({ fileName: 'a.pdf' }, 'MULTI_FILE_INPUT'))
-      .toThrow(FLOWDB_FILE_NAME_ERROR_CODE.FILE_NAME_OPTION_NOT_SUPPORTED.description);
-    expect(() => validateCollectElementOptions({ fileName: 'a.pdf' }, 'CARD_NUMBER'))
-      .toThrow(FLOWDB_FILE_NAME_ERROR_CODE.FILE_NAME_OPTION_NOT_SUPPORTED.description);
-  });
-
-  test.each([['', ''], ['spaces', '  '], ['bad characters', 'my file.pdf'], ['a number', 42]])(
-    'rejects %s',
-    (_label, fileName) => {
-      expect(() => validateCollectElementOptions({ fileName } as any, 'FILE_INPUT')).toThrow(invalid);
-    },
-  );
-
-  test('on update (type unknown), checks the name and lets null clear it', () => {
-    expect(() => validateFileNameOption({ fileName: 'ok.pdf' })).not.toThrow();
-    expect(() => validateFileNameOption({ fileName: null })).not.toThrow();
-    expect(() => validateFileNameOption({ fileName: 'bad name.pdf' })).toThrow(invalid);
-  });
-});
-
-describe('stripImageMetadata option', () => {
-  test('accepts a boolean on file elements', () => {
-    expect(() => validateCollectElementOptions({ stripImageMetadata: true }, 'FILE_INPUT')).not.toThrow();
-    expect(() => validateCollectElementOptions({ stripImageMetadata: false }, 'MULTI_FILE_INPUT')).not.toThrow();
-  });
-
-  test('rejects a non-boolean, and any other element type', () => {
-    expect(() => validateCollectElementOptions({ stripImageMetadata: 'yes' } as any, 'FILE_INPUT'))
-      .toThrow(SKYFLOW_ERROR_CODE.INVALID_BOOLEAN_OPTIONS.description.replace('%s1', 'stripImageMetadata'));
-    expect(() => validateCollectElementOptions({ stripImageMetadata: true } as any, 'CARD_NUMBER'))
-      .toThrow("'stripImageMetadata' option is supported only on FILE_INPUT and MULTI_FILE_INPUT");
+  test('accepts every other element type', () => {
+    expect(() => validateCollectContainerElementType('FILE_INPUT')).not.toThrow();
+    expect(() => validateCollectContainerElementType('CARD_NUMBER')).not.toThrow();
   });
 });

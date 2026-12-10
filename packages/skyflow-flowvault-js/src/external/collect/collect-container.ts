@@ -20,6 +20,7 @@ import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import { VariantCollectAdapter } from '@core/types';
 import {
+  validateCollectContainerElementType,
   validateCollectElementInput,
   validateCollectElementOptions,
   validateFlowDBAdditionalFieldsInCollect,
@@ -28,13 +29,12 @@ import {
 } from '../../utils/validators';
 import {
   CollectElementInput, CollectElementOptions, CollectElementUpdateOptions, ICollectOptions,
-  FILE_UPLOAD_MESSAGES, FileUploadOptions, MessageType,
+  MessageType,
 } from '../../utils/common';
 import { CollectResponse, UploadFilesResponse } from '../../internal/internal-types';
 import { printLog, parameterizedString } from '../../utils/logs-helper';
 import SkyflowFlowDBError from '../../libs/skyflow-flowdb-error';
 import collectVariant from './collect-variant';
-import FileUploadTracker from './file-upload-tracker';
 
 export type {
   ElementGroupItem, ElementGroup,
@@ -56,6 +56,7 @@ CollectElementInput, CollectElementOptions
 
   protected validateCreateInput(input: CollectElementInput): void {
     validateCollectElementInput(input, this.context.logLevel);
+    validateCollectContainerElementType(input?.type);
   }
 
   // Map the client-facing `tableName` key onto the internal `table` name that the
@@ -68,7 +69,7 @@ CollectElementInput, CollectElementOptions
     input: CollectElementInput,
     options: CollectElementOptions,
   ): Record<string, unknown> {
-    validateCollectElementOptions(options, input.type);
+    validateCollectElementOptions(options);
     return { table: input.tableName, accept: options?.allowedFileType };
   }
 
@@ -92,23 +93,14 @@ CollectElementInput, CollectElementOptions
     return err ? new SkyflowFlowDBError(err) : err;
   }
 
-  private fileUploads = new FileUploadTracker();
-
-  // Uploads every FILE_INPUT element in this container. Resolves with
-  // { fileUploadResponse } when every file landed; otherwise rejects with
-  // { errorResponse } (plus { fileUploadResponse } for the files that did land),
-  // or with a SkyflowError when the upload could not start. `options` sets a
-  // timeout and a progress callback (see FileUploadOptions).
-  uploadFiles = (options?: FileUploadOptions): Promise<UploadFilesResponse> => (
+  // Uploads every FILE_INPUT element in this container, as skyflow-js does.
+  // Resolves with { fileUploadResponse } when every file landed; otherwise
+  // rejects with { errorResponse } (plus { fileUploadResponse } for the files
+  // that did land), or with a SkyflowError when the upload could not start.
+  // `options` is accepted for the same signature as skyflow-js and is not used.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  uploadFiles = (options?: ICollectOptions): Promise<UploadFilesResponse> => (
     new Promise((resolve, reject) => {
-      let upload: ReturnType<FileUploadTracker['begin']>;
-      try {
-        upload = this.fileUploads.begin(options);
-      } catch (err: any) {
-        printLog(`${err.message}`, MessageType.ERROR, this.context.logLevel);
-        reject(err);
-        return;
-      }
       const send = () => {
         try {
           validateInitConfig(this.metaData.clientJSON.config);
@@ -126,13 +118,11 @@ CollectElementInput, CollectElementOptions
             ELEMENT_EVENTS_TO_IFRAME.COLLECT_CALL_REQUESTS + this.metaData.uuid,
             {
               type: COLLECT_TYPES.FILE_UPLOAD,
-              uploadOptions: upload.wire(),
               elementIds: Object.keys(this.elements),
               containerId: this.containerId,
               errorMessages: this.customErrorMessages,
             },
             (data: any) => {
-              upload.finish();
               if (!data || data?.error) {
                 printLog(`${JSON.stringify(data?.error)}`, MessageType.ERROR, this.context.logLevel);
                 reject(this.wrapUploadError(data?.error));
@@ -147,7 +137,6 @@ CollectElementInput, CollectElementOptions
             CLASS_NAME, ELEMENT_EVENTS_TO_IFRAME.FILE_UPLOAD),
           MessageType.LOG, this.context.logLevel);
         } catch (err: any) {
-          upload.finish();
           printLog(`${err.message}`, MessageType.ERROR, this.context.logLevel);
           reject(err);
         }
@@ -162,21 +151,6 @@ CollectElementInput, CollectElementOptions
       }
     })
   );
-
-  // Stops this container's uploads that are still running. Files already sent
-  // stay uploaded; the rest come back in errorResponse with 'Upload cancelled.'.
-  // Does nothing when no upload is running.
-  // A vault request already in flight (upload links) is not stopped; records
-  // it creates come back with their skyflowId.
-  cancelFileUploads = (): void => {
-    const uploadIds = this.fileUploads.cancelAll();
-    if (uploadIds.length === 0 || !this.metaData.skyflowContainer.isControllerFrameReady) return;
-    bus.emit(
-      ELEMENT_EVENTS_TO_IFRAME.COLLECT_CALL_REQUESTS + this.metaData.uuid,
-      { type: FILE_UPLOAD_MESSAGES.CANCEL, uploadIds },
-      () => {},
-    );
-  };
 
   // A per-file result ({ errorResponse, fileUploadResponse? }) is returned to the
   // caller as is; any other error becomes a SkyflowFlowDBError.

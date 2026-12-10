@@ -18,10 +18,9 @@ Copyright (c) 2023 Skyflow, Inc.
 //   - validateCreateInput()       — each package's collect-input validator.
 //   - buildCreateElementFields()  — the one variant identity field on the element
 //                                   descriptor (flowDB `table`; privacyDB none).
-//   - registerElementListeners()  — privacyDB's per-element file-upload wiring;
-//                                   flowDB has no file upload so it inherits the
-//                                   empty ComposableContainerBase default.
-//   - uploadFiles()               — privacyDB-only, added in that subclass.
+//   - registerElementListeners()  — each package's per-element file-upload
+//                                   wiring (MULTI_FILE_INPUT uploadMultipleFiles).
+//   - uploadFiles()               — added in each package subclass.
 import bus from 'framebus';
 import deepClone from '@core/libs/deep-clone';
 import uuid from '@core/libs/uuid';
@@ -117,7 +116,6 @@ abstract class CoreComposableCollectContainer<
     return new ComposableElement(
       elementName, this.eventEmitter, controllerIframeName,
       { ...this.metaData, type: input.type },
-      this.collectVariant,
     );
   };
 

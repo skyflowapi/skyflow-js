@@ -84,50 +84,15 @@ import type {
 // flowDB-only `returnMockValue`. See 2.3.
 export interface CollectElementOptions extends ICollectElementOptionsBase {
   returnMockValue?: boolean;
-  // File elements. With `preserveFileName: false` the name is not sent and
-  // FlowDB generates one. `returnFileMetadata` adds `fileMetadata` (built from
-  // the selected file) to each upload response entry.
+  // File elements: the skyflow-js options, except `returnFileMetadata`, which is
+  // not supported yet (FlowDB's upload API returns no file metadata). With
+  // `preserveFileName: false` the name is not sent and FlowDB generates one.
   preserveFileName?: boolean;
-  // FILE_INPUT only: upload the file under this name instead of its own. Takes
-  // precedence over preserveFileName. Same character rule as file names.
-  fileName?: string;
-  // Remove location, capture dates and camera details from JPEG photos before
-  // upload, as on Android. Off by default.
-  stripImageMetadata?: boolean;
-  returnFileMetadata?: boolean;
   allowedFileType?: string[];
   blockEmptyFiles?: boolean;
   maxFileSize?: number;
   maxFileCount?: number;
 }
-
-// Options for uploadFiles() and uploadMultipleFiles(), like the Android SDK's
-// FileUploadOptions.
-//   timeoutMs   fail any upload request that takes longer than this. 0 or unset
-//               means no timeout.
-//   onProgress  called as bytes are sent, with the bytes sent so far and the
-//               total across all files in this upload.
-export interface FileUploadOptions {
-  timeoutMs?: number;
-  onProgress?: (bytesUploaded: number, totalBytes: number) => void;
-}
-
-// The serializable form of FileUploadOptions sent to the iframe with an upload.
-export interface FileUploadWireOptions {
-  uploadId: string;
-  timeoutMs?: number;
-  reportProgress?: boolean;
-  // Set when cancelFileUploads() ran before the request reached the iframe.
-  cancelled?: boolean;
-}
-
-// Message types between the page and the iframes for an upload in progress.
-export const FILE_UPLOAD_MESSAGES = {
-  // iframe → page: { type, uploadId, bytesUploaded, totalBytes }
-  PROGRESS: 'FLOWVAULT_FILE_UPLOAD_PROGRESS',
-  // page → iframe, as a collect request type: { type, uploadIds }
-  CANCEL: 'FLOWVAULT_FILE_UPLOAD_CANCEL',
-};
 
 // flowDB element state: shared base + `value` including `Blob` (file elements).
 // See Decision 2.5.
@@ -149,8 +114,6 @@ export interface CollectElementInput extends ICoreCollectElementInput {
 export interface CollectElementUpdateOptions extends ICollectElementUpdateOptionsBase {
   tableName?: string;
   skyflowId?: string;
-  // FILE_INPUT only: change the upload name; null clears it.
-  fileName?: string | null;
 }
 
 // --- flowDB-specific update semantics ---
