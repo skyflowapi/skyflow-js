@@ -12,8 +12,9 @@ Copyright (c) 2024 Skyflow, Inc.
 //   - dispatchCollectRequest(): the whole request-construction + insert/update +
 //     response-shaping tail (privacyDB v1 records API vs flowDB /v2 detokenize-style
 //     transport, plus flowDB's CVV token masking). `protected abstract`.
-//   - handleMultiFileMessages() / handleFileUploadRequest(): privacyDB-only file
-//     upload message branches. No-op defaults so flowDB inherits nothing.
+//   - handleMultiFileMessages() / handleFileUploadRequest(): the file upload
+//     message branches (privacyDB vault upload API vs flowDB signed URLs). No-op
+//     defaults here; each package binds its own.
 // The CVV map is built unconditionally: privacyDB passes it through and ignores it
 // (a local object, never read), so the extra work is inert there.
 import injectStylesheet from 'inject-stylesheet';
@@ -24,9 +25,7 @@ import {
   COLLECT_TYPES,
   ELEMENT_EVENTS_TO_CLIENT, ELEMENT_EVENTS_TO_IFRAME, ELEMENTS, ERROR_TEXT_STYLES, STYLE_TYPE,
 } from '@core/constants';
-import {
-  checkForElementMatchRule, checkForValueMatch, fileValidation, getContainerType,
-} from '@core/helpers';
+import { checkForElementMatchRule, checkForValueMatch, getContainerType } from '@core/helpers';
 import getCssClassesFromJss, { generateCssWithoutClass } from '@core/libs/jss-styles';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import { getFlexGridStyles } from '@core/libs/styles';
@@ -108,21 +107,6 @@ export default abstract class FrameElementInit {
   // (privacyDB file upload only).
   // eslint-disable-next-line class-methods-use-this, @typescript-eslint/no-unused-vars
   protected handleFileUploadRequest(_event: MessageEvent): void {}
-
-  // File rules for the live validation of file elements. Defaults to the shared
-  // core rules; a package overrides this to apply its own. A prototype method,
-  // so it is available whenever an element is created.
-  // eslint-disable-next-line class-methods-use-this
-  protected getFileValidator(): typeof fileValidation {
-    return fileValidation;
-  }
-
-  // Whether a FILE_INPUT element may upload under a caller-chosen name (the
-  // `fileName` option). Off by default; a prototype method like the one above.
-  // eslint-disable-next-line class-methods-use-this
-  protected allowsCustomFileName(): boolean {
-    return false;
-  }
 
   private handleCollectCall = (event: MessageEvent) => {
     if (event?.origin === this.clientMetaData?.clientDomain) {
@@ -323,8 +307,6 @@ export default abstract class FrameElementInit {
       ...this.clientMetaData,
       isRequired,
     }, this.context, skyflowID);
-    this.iframeFormElement.fileValidator = this.getFileValidator();
-    this.iframeFormElement.allowCustomFileName = this.allowsCustomFileName();
     this.iframeFormList.push(this.iframeFormElement);
     return this.iframeFormElement;
   };
