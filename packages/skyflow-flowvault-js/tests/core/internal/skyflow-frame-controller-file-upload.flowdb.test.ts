@@ -21,6 +21,7 @@ jest.mock('@core/utils/bus-events', () => ({
 import * as busEvents from '@core/utils/bus-events';
 import SkyflowFrameController from '../../../src/internal/skyflow-frame/skyflow-frame-controller';
 import { uploadFileInputElements } from '../../../src/api-utils/file-upload';
+import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 
 const nodeCrypto = require('crypto');
 
@@ -120,6 +121,31 @@ describe('flowDB SkyflowFrameController — file upload', () => {
     await flush();
     expect(callback).toHaveBeenCalledWith({
       error: { httpCode: 400, message: 'No FILE_INPUT element found in the container.' },
+    });
+  });
+
+  it('requests the access token with an empty client id when the client has no uuid', async () => {
+    (uploadFileInputElements as jest.Mock).mockResolvedValue({ success: true, response: {} });
+    const controller = makeController();
+    controller.client = { ...flowDBClient, toJSON: () => ({}) };
+    controller.handleExtraCollectRequest({ type: 'FILE_UPLOAD', containerId: 'c1' }, jest.fn());
+    await flush();
+    expect(busEvents.getAccessToken).toHaveBeenCalledWith('');
+  });
+
+  it('calls back CLIENT_CONNECTION when the controller has no client yet', async () => {
+    const controller = makeController();
+    controller.client = undefined;
+    const callback = jest.fn();
+    controller.handleExtraCollectRequest({ type: 'FILE_UPLOAD', containerId: 'c1' }, callback);
+    await flush();
+    expect(busEvents.getAccessToken).not.toHaveBeenCalled();
+    expect(uploadFileInputElements).not.toHaveBeenCalled();
+    expect(callback).toHaveBeenCalledWith({
+      error: {
+        httpCode: SKYFLOW_ERROR_CODE.CLIENT_CONNECTION.code,
+        message: SKYFLOW_ERROR_CODE.CLIENT_CONNECTION.description,
+      },
     });
   });
 

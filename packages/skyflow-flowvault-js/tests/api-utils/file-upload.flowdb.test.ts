@@ -6,6 +6,7 @@
 // client is a stub keyed on the request URL; the signed-URL PUT goes through a
 // fake XMLHttpRequest.
 import Client from '@core/client';
+import * as collectApi from '../../src/api-utils/collect';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import {
   FLOWDB_FILE_UPLOAD_ERRORS,
@@ -322,7 +323,7 @@ describe('uploadFilesToFlowDB', () => {
     );
     expect(entries).toEqual([
       { error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RECORD_MISMATCH } },
-      { error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RECORD_MISMATCH } },
+      { error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RECORD_MISMATCH }, skyflowId: 'id-1' },
     ]);
     expect(puts).toHaveLength(0);
   });
@@ -704,5 +705,101 @@ describe('uploadMultiFileElement', () => {
         errorResponse: [{ error: { httpCode: 400, message: 'bad data' } }],
       });
     expect(puts).toHaveLength(1);
+  });
+});
+
+describe('edge cases', () => {
+  const item = (overrides: Record<string, any> = {}) => ({
+    tableName: 'users', column: 'kyc', file: pdf(), ...overrides,
+  });
+
+  test('requestSignedUploadURLs works when the client has no custom error messages', async () => {
+    const { client, linkClient } = buildClient({ upload: () => Promise.resolve({ records: [] }) });
+    client.errorMessagesList = undefined;
+    await expect(requestSignedUploadURLs({ vaultID: 'vault123', records: [] }, client, 'token'))
+      .resolves.toEqual({ records: [] });
+    expect(linkClient.errorMessagesList).toEqual({});
+  });
+
+  test('sends nothing when the response has no records array', async () => {
+    const { client } = buildClient({ upload: () => Promise.resolve({}) });
+    const entries = await uploadFilesToFlowDB([item()], client, 'token');
+    expect(entries).toEqual([{ error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RESPONSE_MISMATCH } }]);
+    expect(puts).toHaveLength(0);
+  });
+
+  test('reports a record with a signed URL but no skyflowId, without a skyflowId', async () => {
+    const { client } = buildClient({
+      upload: () => Promise.resolve({ records: [{ tableName: 'users', data: { kyc: signedURL(0) } }] }),
+    });
+    const entries = await uploadFilesToFlowDB([item()], client, 'token');
+    expect(entries).toEqual([{
+      error: { message: FLOWDB_FILE_UPLOAD_ERRORS.MISSING_SIGNED_URL.replace('%s1', 'kyc') },
+    }]);
+    expect(puts).toHaveLength(0);
+  });
+
+  test('a response count mismatch carries only skyflowIds the items already named', async () => {
+    const { client } = buildClient({ upload: () => Promise.resolve({ records: [] }) });
+    const entries = await uploadFilesToFlowDB([item(), item({ skyflowID: 'id-1' })], client, 'token');
+    expect(entries).toEqual([
+      { error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RESPONSE_MISMATCH } },
+      { error: { message: FLOWDB_FILE_UPLOAD_ERRORS.RESPONSE_MISMATCH }, skyflowId: 'id-1' },
+    ]);
+  });
+
+  test('a per-record error carries the skyflowId the item already named', async () => {
+    const { client } = buildClient({
+      upload: () => Promise.resolve({
+        records: [{ error: 'bad column', httpCode: 400 }, { error: 'bad column', httpCode: 400 }],
+      }),
+    });
+    const entries = await uploadFilesToFlowDB([item(), item({ skyflowID: 'id-1' })], client, 'token');
+    expect(entries).toEqual([
+      { error: { httpCode: 400, message: 'bad column' } },
+      { error: { httpCode: 400, message: 'bad column' }, skyflowId: 'id-1' },
+    ]);
+  });
+
+  test('with metaData, a per-record upload-link error carries the inserted record skyflowId', async () => {
+    const insert = jest.fn(() => Promise.resolve({
+      records: [
+        { skyflowID: 'm-1', tableName: 'users', httpCode: 200 },
+        { skyflowID: 'm-2', tableName: 'users', httpCode: 200 },
+      ],
+    }));
+    const { client } = buildClient({
+      insert,
+      upload: (body: any) => {
+        const response = okUploadResponse(body);
+        response.records[1] = { error: 'bad column', httpCode: 400 } as any;
+        return Promise.resolve(response);
+      },
+    });
+    const element = formElement({
+      fieldType: 'MULTI_FILE_INPUT', state: { value: fileList(pdf('a.pdf'), pdf('b.pdf')) },
+    });
+    await expect(uploadMultiFileElement(element, client, 'token', { owner: 'x' })).rejects.toEqual({
+      fileUploadResponse: [{ skyflowId: 'm-1', httpCode: 200 }],
+      errorResponse: [{ error: { httpCode: 400, message: 'bad column' }, skyflowId: 'm-2' }],
+    });
+  });
+
+  test('uploadMultiFileElement marks a required element touched and accepts a single File', async () => {
+    const { client } = buildClient();
+    const element = formElement({ fieldType: 'MULTI_FILE_INPUT', state: { value: pdf('a.pdf'), isRequired: true } });
+    await expect(uploadMultiFileElement(element, client, 'token')).resolves.toEqual({
+      fileUploadResponse: [{ skyflowId: 'new-0', httpCode: 200 }],
+    });
+    expect(element.onFocusChange).toHaveBeenCalledWith(false);
+  });
+
+  test('uploadMultiFileElement rejects NO_SKYFLOW_IDS when the insert result has no records array', async () => {
+    jest.spyOn(collectApi, 'insertDataInCollectFlowDB').mockResolvedValue({});
+    const { client } = buildClient();
+    const element = formElement({ fieldType: 'MULTI_FILE_INPUT', state: { value: fileList(pdf('a.pdf')) } });
+    await expect(uploadMultiFileElement(element, client, 'token', { owner: 'x' }))
+      .rejects.toEqual({ error: { message: FLOWDB_FILE_UPLOAD_ERRORS.NO_SKYFLOW_IDS } });
+    expect(puts).toHaveLength(0);
   });
 });

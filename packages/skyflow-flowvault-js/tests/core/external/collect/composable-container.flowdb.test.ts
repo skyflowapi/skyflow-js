@@ -375,6 +375,22 @@ describe('flowDB composable collect container', () => {
       await expect(result).rejects.toBeInstanceOf(SkyflowFlowDBError);
     });
 
+    it('wraps a response with neither list nor { error } as SkyflowFlowDBError', async () => {
+      const container = mountContainer();
+      const result = container.uploadFiles();
+      await flush();
+      respond({ message: 'unexpected' });
+      await expect(result).rejects.toBeInstanceOf(SkyflowFlowDBError);
+    });
+
+    it('rejects with no value when the response carries no data', async () => {
+      const container = mountContainer();
+      const result = container.uploadFiles();
+      await flush();
+      respond(undefined);
+      await expect(result).rejects.toBeUndefined();
+    });
+
     it('rejects when the bearer token cannot be resolved', async () => {
       const container = mountContainer();
       getBearerToken.mockImplementationOnce(() => Promise.reject(new Error('no token')));

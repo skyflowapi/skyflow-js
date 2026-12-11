@@ -15,6 +15,8 @@ Copyright (c) 2025 Skyflow, Inc.
 import { getAccessToken } from '@core/utils/bus-events';
 import { COLLECT_TYPES, ELEMENT_EVENTS_TO_IFRAME, ELEMENTS } from '@core/constants';
 import logs from '@core/utils/logs';
+import SkyflowError from '@core/errors';
+import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import type IFrameFormElement from '@core/internal/iframe-form';
 import { injectCoralogixTrackingScript } from '@core/helpers';
 import { SdkInfo } from '@core/client';
@@ -84,8 +86,13 @@ class SkyflowFrameController
       CLASS_NAME, ELEMENT_EVENTS_TO_IFRAME.FILE_UPLOAD),
     MessageType.LOG, this.context.logLevel);
     const client = this.client;
-    const clientId = client.toJSON()?.metaData?.uuid || '';
-    getAccessToken(clientId)
+    // As in skyflow-js, an upload before the client is set rejects with
+    // CLIENT_CONNECTION instead of throwing inside the bus handler.
+    Promise.resolve()
+      .then(() => {
+        if (!client) throw new SkyflowError(SKYFLOW_ERROR_CODE.CLIENT_CONNECTION, [], true);
+        return getAccessToken(client.toJSON()?.metaData?.uuid || '');
+      })
       .then((authToken) => uploadFileInputElements(
         this.getFileInputElements(data.elementIds || [], data.containerId),
         client,

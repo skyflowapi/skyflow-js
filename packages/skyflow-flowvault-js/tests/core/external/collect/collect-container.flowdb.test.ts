@@ -276,6 +276,21 @@ describe('flowDB collect container', () => {
       expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.NO_ELEMENTS_IN_COLLECT.code);
     });
 
+    it('rejects ELEMENTS_NOT_MOUNTED when an element is not mounted', async () => {
+      (CollectElement as unknown as jest.Mock).mockImplementationOnce(() => ({
+        isMounted: () => false,
+        mount: jest.fn(),
+        isValidElement: () => true,
+        unmount: jest.fn(),
+        updateElementGroup: jest.fn(),
+      }));
+      const container = new CollectContainer(metaData, context);
+      container.create(fileInput);
+      const err: any = await container.uploadFiles().catch((e) => e);
+      expect(err).toBeInstanceOf(SkyflowError);
+      expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.ELEMENTS_NOT_MOUNTED.code);
+    });
+
     it('sends a FILE_UPLOAD request and resolves { fileUploadResponse }', async () => {
       const container = new CollectContainer(metaData, context);
       container.create(fileInput);

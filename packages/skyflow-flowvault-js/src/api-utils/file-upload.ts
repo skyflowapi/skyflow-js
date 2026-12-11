@@ -192,10 +192,13 @@ export const uploadFilesToFlowDB = async (
 
   // FlowDB returns the records in request order. If the counts differ, no
   // position can be trusted, so nothing is sent rather than risk putting a file
-  // into another record.
+  // into another record. As above, a failed entry carries the skyflowId only
+  // when its item already named the record.
   const returned = Array.isArray(response?.records) ? response.records : [];
   if (returned.length !== items.length) {
-    return items.map(() => errorEntry({ message: FLOWDB_FILE_UPLOAD_ERRORS.RESPONSE_MISMATCH }));
+    return items.map((item) => errorEntry(
+      { message: FLOWDB_FILE_UPLOAD_ERRORS.RESPONSE_MISMATCH }, item.skyflowID,
+    ));
   }
 
   return Promise.all(items.map(async (item, index): Promise<FileUploadEntry> => {
@@ -204,10 +207,10 @@ export const uploadFilesToFlowDB = async (
       return errorEntry({
         ...(typeof record.httpCode === 'number' ? { httpCode: record.httpCode } : {}),
         message: record.error,
-      });
+      }, item.skyflowID);
     }
     if (!recordMatchesItem(record, item)) {
-      return errorEntry({ message: FLOWDB_FILE_UPLOAD_ERRORS.RECORD_MISMATCH });
+      return errorEntry({ message: FLOWDB_FILE_UPLOAD_ERRORS.RECORD_MISMATCH }, item.skyflowID);
     }
     const skyflowId = record?.skyflowID || item.skyflowID || undefined;
     const signedURL = record?.data?.[item.column];

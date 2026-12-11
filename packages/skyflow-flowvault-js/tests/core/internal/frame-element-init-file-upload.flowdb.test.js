@@ -145,6 +145,21 @@ describe('handleMultiFileMessages', () => {
     expect(replyData(MULTI_REPLY)).toEqual(rejected);
   });
 
+  test('posts a rejected { error } as is', async () => {
+    const rejected = { error: { httpCode: 403, message: 'denied' } };
+    uploadMultiFileElement.mockRejectedValue(rejected);
+    makeInstance().handleMultiFileMessages(multiEvent('el-multi'));
+    await flush();
+    expect(replyData(MULTI_REPLY)).toEqual(rejected);
+  });
+
+  test('wraps a rejected value of no known shape as { error }', async () => {
+    uploadMultiFileElement.mockRejectedValue('boom');
+    makeInstance().handleMultiFileMessages(multiEvent('el-multi'));
+    await flush();
+    expect(replyData(MULTI_REPLY)).toEqual({ error: { message: 'boom' } });
+  });
+
   test('posts { error } when the upload rejects', async () => {
     uploadMultiFileElement.mockRejectedValue(new Error('boom'));
     makeInstance().handleMultiFileMessages(multiEvent('el-multi'));
