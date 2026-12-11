@@ -157,6 +157,68 @@ export interface CollectError {
   error: FlowDBFullError;
 }
 
+// --- File upload (POST /v2/files/upload + signed-URL PUT) ---
+
+// One file column of a FlowDB upload record. `fileName` is omitted when the
+// element sets `preserveFileName: false`, so FlowDB generates the name.
+export interface FlowDBFileUploadColumn {
+  column: string;
+  fileName?: string;
+}
+
+// One FlowDB upload record. Without `skyflowID`, FlowDB creates a new record
+// and returns its id.
+export interface FlowDBFileUploadRecord {
+  tableName: string;
+  skyflowID?: string;
+  columns: FlowDBFileUploadColumn[];
+}
+
+export interface FlowDBFileUploadRequestBody {
+  vaultID: string | undefined;
+  records: FlowDBFileUploadRecord[];
+}
+
+// One FlowDB upload response record. `data` maps each requested column to its
+// signed upload URL. A failed record (207) carries `error` and no URLs.
+export interface FlowDBFileUploadResponseObject {
+  skyflowID?: string | null;
+  tableName?: string;
+  data?: Record<string, string | null> | null;
+  error?: string | null;
+  httpCode?: number | null;
+}
+
+export interface FlowDBFileUploadResponseBody {
+  records: FlowDBFileUploadResponseObject[];
+}
+
+// Public upload response (surfaced to the SDK consumer). Same shape as
+// skyflow-js, in flowvault naming (`skyflowId`) and with flowvault's error
+// shape ({ httpCode, message }).
+
+// A file that reached storage. `httpCode` is the code FlowDB returned for its
+// record (200 when none was given), as on collect records. There is no
+// `fileMetadata`: FlowDB's upload API returns none, so `returnFileMetadata` is
+// not supported yet.
+export interface FileUploadRecord {
+  skyflowId: string;
+  httpCode: number;
+}
+
+// A file that did not reach storage. `skyflowId` is present when the file's
+// record exists anyway (FlowDB created it, or it was named or inserted for the
+// upload), so the caller can delete or reuse it.
+export interface FileUploadError {
+  error: FlowDBFullError;
+  skyflowId?: string;
+}
+
+export interface UploadFilesResponse {
+  fileUploadResponse?: FileUploadRecord[];
+  errorResponse?: FileUploadError[];
+}
+
 // --- Detokenize (reveal) request/response bodies ---
 
 export interface FlowDBTokenGroupRedaction {

@@ -5,10 +5,13 @@ Copyright (c) 2025 Skyflow, Inc.
 // (validation, request-object assembly, DOM/grid build, message handling) plus the
 // injected divergence — dispatchCollectRequest(), which builds the flowDB /v2
 // insert/update requests, dispatches them, aggregates the response and masks CVV
-// tokens. flowDB has no file upload, so the base's no-op file-message hooks are
-// inherited.
+// tokens — and the two file-message hooks, which upload through FlowDB signed
+// URLs (api-utils/file-upload): handleFileUploadRequest for the container's
+// uploadFiles() and handleMultiFileMessages for a MULTI_FILE_INPUT element's
+// uploadMultipleFiles().
 import CoreFrameElementInit from '@core/internal/frame-element-init';
 import Client from '@core/client';
+import { COLLECT_TYPES, ELEMENT_EVENTS_TO_IFRAME, ELEMENTS } from '@core/constants';
 import { CVVMap, ErrorType } from '@core/types';
 import {
   constructElementsInsertReq,
@@ -18,6 +21,21 @@ import {
   updateDataInCollectFlowDB,
   replaceCVVTokensInResponse,
 } from '../api-utils/collect';
+import {
+  toFlowDBError,
+  uploadFileInputElements,
+  uploadMultiFileElement,
+} from '../api-utils/file-upload';
+
+// A per-request client from the clientConfig the container sends with each
+// file message, carrying the container's custom error messages.
+const createRequestClient = (clientConfig: any, errorMessages?: Record<ErrorType, string>) => {
+  const client = new Client(clientConfig, { uuid: '', clientDomain: '' });
+  if (errorMessages) {
+    client.setErrorMessages(errorMessages);
+  }
+  return client;
+};
 
 export default class FrameElementInit extends CoreFrameElementInit {
   private static frameEle?: FrameElementInit;
@@ -99,5 +117,60 @@ export default class FrameElementInit extends CoreFrameElementInit {
     });
 
     return sendRequest();
+  }
+
+  // Container uploadFiles() (COLLECT_TYPES.FILE_UPLOAD): uploads every FILE_INPUT
+  // element in this composable frame and posts the result back. A partial or
+  // full failure is posted as is (it carries errorResponse); an error thrown
+  // before any upload is posted as { error }.
+  protected handleFileUploadRequest(event: MessageEvent): void {
+    if (event?.data?.data?.type !== COLLECT_TYPES.FILE_UPLOAD) return;
+    const { clientConfig, errorMessages } = event.data;
+    const fileElements = this.iframeFormList.filter(
+      (element) => element && element.fieldType === ELEMENTS.FILE_INPUT.name,
+    );
+    const post = (data: any) => window?.parent.postMessage({
+      type: ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_FILE_CALL_RESPONSE + this.containerId,
+      data,
+    }, this.clientMetaData?.clientDomain);
+    Promise.resolve()
+      .then(() => uploadFileInputElements(
+        fileElements,
+        createRequestClient(clientConfig, errorMessages),
+        clientConfig?.authToken as string,
+      ))
+      .then(({ response }) => post(response))
+      .catch((error: any) => post({ error: toFlowDBError(error) }));
+  }
+
+  // Element uploadMultipleFiles() (MULTIPLE_UPLOAD_FILES:<element>): uploads the
+  // files of the addressed MULTI_FILE_INPUT element. `options` is the optional
+  // metaData inserted as a record per file before its upload. Both the result
+  // and a rejection are posted back as is, as in skyflow-js.
+  protected handleMultiFileMessages(event: MessageEvent): void {
+    this.iframeFormList.forEach((inputElement) => {
+      if (!inputElement || inputElement.fieldType !== ELEMENTS.MULTI_FILE_INPUT.name) return;
+      const messageName = `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES}:${inputElement.iFrameName}`;
+      if (event?.data?.name !== messageName) return;
+      const { clientConfig, options, errorMessages } = event.data;
+      const post = (data: any) => window?.parent.postMessage({
+        type: `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES_RESPONSE}:${inputElement.iFrameName}`,
+        data,
+      }, this.clientMetaData?.clientDomain);
+      uploadMultiFileElement(
+        inputElement,
+        createRequestClient(clientConfig, errorMessages),
+        clientConfig?.authToken as string,
+        options,
+      )
+        .then(post)
+        .catch((error: any) => {
+          // A { errorResponse } or { error } result is posted as is; anything
+          // thrown unexpectedly becomes { error }.
+          const isShaped = !(error instanceof Error)
+            && (error?.errorResponse || error?.error !== undefined);
+          post(isShaped ? error : { error: toFlowDBError(error) });
+        });
+    });
   }
 }

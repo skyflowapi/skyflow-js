@@ -23,8 +23,8 @@ import FrameElementInit from './internal/frame-element-init';
 
 // Iframe entry for skyflow-flowvault-js. Structurally parallel to skyflow-js's
 // index-internal over the same @core skeleton, wired to flowvault's own frame
-// controllers (collect tokenize / reveal detokenize). Elements-only: no file
-// upload/render frame paths.
+// controllers (collect tokenize + FlowDB signed-URL file upload / reveal
+// detokenize). No file render frame paths.
 
 // The composable reveal frame's variant seam (reveal transport + the DOM-heavy
 // RevealFrame) is bound in the package subclass RevealComposableFrameElementInit

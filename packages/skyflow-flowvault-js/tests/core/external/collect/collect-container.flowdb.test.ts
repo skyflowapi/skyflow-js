@@ -161,20 +161,38 @@ describe('flowDB collect container', () => {
         .toThrow(SkyflowError);
     });
 
-    // flowDB has no file-element support; file types are rejected at create() rather
-    // than silently dropped by the collect pipeline.
-    it('validateCreateInput: rejects FILE_INPUT element type', () => {
+    // File elements upload through FlowDB signed URLs, so create() accepts them,
+    // with or without a skyflowId (FlowDB creates the record when it is omitted).
+    it('validateCreateInput: accepts a FILE_INPUT element without skyflowId', () => {
+      const container = new CollectContainer(metaData, context);
+      expect(container.create({
+        tableName: 'users', column: 'kyc', type: FileElementType.FILE_INPUT,
+      } as any, { allowedFileType: ['.pdf'], preserveFileName: false } as any)).toBeDefined();
+    });
+
+    it('validateCreateInput: accepts a FILE_INPUT element with skyflowId', () => {
+      const container = new CollectContainer(metaData, context);
+      expect(container.create({
+        tableName: 'users', column: 'kyc', skyflowId: 'id-1', type: FileElementType.FILE_INPUT,
+      } as any)).toBeDefined();
+    });
+
+    // A Collect container can only upload FILE_INPUT elements; MULTI_FILE_INPUT
+    // needs the Composable container's uploadMultipleFiles().
+    it('validateCreateInput: rejects a MULTI_FILE_INPUT element', () => {
       const container = new CollectContainer(metaData, context);
       expect(() => container.create({
-        tableName: 'cards', column: 'file', type: FileElementType.FILE_INPUT,
+        tableName: 'users', column: 'docs', type: FileElementType.MULTI_FILE_INPUT,
       } as any)).toThrow(SkyflowError);
     });
 
-    it('validateCreateInput: rejects MULTI_FILE_INPUT element type', () => {
+    it('buildCreateElementFields: maps tableName to table and allowedFileType to accept', () => {
       const container = new CollectContainer(metaData, context);
-      expect(() => container.create({
-        tableName: 'cards', column: 'files', type: FileElementType.MULTI_FILE_INPUT,
-      } as any)).toThrow(SkyflowError);
+      const fields = (container as any).buildCreateElementFields(
+        { tableName: 'users', column: 'kyc', type: FileElementType.FILE_INPUT },
+        { allowedFileType: ['.pdf', '.png'] },
+      );
+      expect(fields).toEqual({ table: 'users', accept: ['.pdf', '.png'] });
     });
 
     // flowDB's documented identity key is `tableName`; a client-supplied `table`
@@ -241,6 +259,85 @@ describe('flowDB collect container', () => {
       expect(err).toBeInstanceOf(SkyflowError);
       expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.NO_ELEMENTS_IN_COLLECT.code);
       done();
+    });
+  });
+  describe('uploadFiles()', () => {
+    const fileInput = { tableName: 'users', column: 'kyc', type: FileElementType.FILE_INPUT } as any;
+    // Make the controller reply to the FILE_UPLOAD request with `reply`.
+    const replyWith = (reply: any) => emitSpy.mockImplementation((_event, _data, callback) => {
+      if (typeof callback === 'function') callback(reply);
+    });
+
+    // Pre-flight errors reject as the @core SkyflowError, like collect().
+    it('rejects NO_ELEMENTS_IN_COLLECT when no elements are added', async () => {
+      const container = new CollectContainer(metaData, context);
+      const err: any = await container.uploadFiles().catch((e) => e);
+      expect(err).toBeInstanceOf(SkyflowError);
+      expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.NO_ELEMENTS_IN_COLLECT.code);
+    });
+
+    it('rejects ELEMENTS_NOT_MOUNTED when an element is not mounted', async () => {
+      (CollectElement as unknown as jest.Mock).mockImplementationOnce(() => ({
+        isMounted: () => false,
+        mount: jest.fn(),
+        isValidElement: () => true,
+        unmount: jest.fn(),
+        updateElementGroup: jest.fn(),
+      }));
+      const container = new CollectContainer(metaData, context);
+      container.create(fileInput);
+      const err: any = await container.uploadFiles().catch((e) => e);
+      expect(err).toBeInstanceOf(SkyflowError);
+      expect(err.error.code).toBe(SKYFLOW_ERROR_CODE.ELEMENTS_NOT_MOUNTED.code);
+    });
+
+    it('sends a FILE_UPLOAD request and resolves { fileUploadResponse }', async () => {
+      const container = new CollectContainer(metaData, context);
+      container.create(fileInput);
+      const response = { fileUploadResponse: [{ skyflowId: 'id-1' }] };
+      replyWith(response);
+      await expect(container.uploadFiles()).resolves.toEqual(response);
+      const [event, payload] = emitSpy.mock.calls.find(
+        ([name]) => name === `COLLECT_CALL_REQUESTS${metaData.uuid}`,
+      )!;
+      expect(event).toBe(`COLLECT_CALL_REQUESTS${metaData.uuid}`);
+      expect(payload).toEqual(expect.objectContaining({
+        type: 'FILE_UPLOAD', containerId: mockUuid, elementIds: expect.any(Array),
+      }));
+    });
+
+    it('rejects a partial result as is', async () => {
+      const container = new CollectContainer(metaData, context);
+      container.create(fileInput);
+      const partial = {
+        fileUploadResponse: [{ skyflowId: 'id-1' }],
+        errorResponse: [{ error: { httpCode: 403, message: 'denied' } }],
+      };
+      replyWith({ error: partial });
+      await expect(container.uploadFiles()).rejects.toEqual(partial);
+    });
+
+    it('wraps a flowDB { error } reply as SkyflowFlowDBError', async () => {
+      const container = new CollectContainer(metaData, context);
+      container.create(fileInput);
+      replyWith({ error: { httpCode: 401, message: 'unauthorized' } });
+      const err: any = await container.uploadFiles().catch((e) => e);
+      expect(err).toBeInstanceOf(SkyflowFlowDBError);
+      expect(err.httpCode).toBe(401);
+    });
+
+    it('waits for the controller frame when it is not ready yet', async () => {
+      const container = new CollectContainer({
+        ...metaData,
+        skyflowContainer: { isControllerFrameReady: false },
+      } as any, context);
+      container.create(fileInput);
+      const response = { fileUploadResponse: [{ skyflowId: 'id-1' }] };
+      replyWith(response);
+      on.mockImplementation((_event, handler) => handler());
+      await expect(container.uploadFiles()).resolves.toEqual(response);
+      expect(on).toHaveBeenCalledWith(`SKYFLOW_FRAME_CONTROLLER_READY${mockUuid}`, expect.any(Function));
+      on.mockReset();
     });
   });
 });

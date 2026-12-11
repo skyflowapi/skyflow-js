@@ -12,8 +12,9 @@ Copyright (c) 2024 Skyflow, Inc.
 //   - dispatchCollectRequest(): the whole request-construction + insert/update +
 //     response-shaping tail (privacyDB v1 records API vs flowDB /v2 detokenize-style
 //     transport, plus flowDB's CVV token masking). `protected abstract`.
-//   - handleMultiFileMessages() / handleFileUploadRequest(): privacyDB-only file
-//     upload message branches. No-op defaults so flowDB inherits nothing.
+//   - handleMultiFileMessages() / handleFileUploadRequest(): the file upload
+//     message branches (privacyDB vault upload API vs flowDB signed URLs). No-op
+//     defaults here; each package binds its own.
 // The CVV map is built unconditionally: privacyDB passes it through and ignores it
 // (a local object, never read), so the extra work is inert there.
 import injectStylesheet from 'inject-stylesheet';

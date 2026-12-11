@@ -6,7 +6,6 @@ import * as coreValidators from '@core/validators';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import SkyflowError from '@core/errors';
-import { FileElementType } from '@core/constants';
 import {
   IFlowDBRevealElementInput as IRevealElementInput,
   MessageType,
@@ -16,6 +15,7 @@ import {
   UpdateType,
   IFlowDBUpsertOptions,
   AdditionalFields,
+  ElementType,
 } from '../common';
 import { printLog } from '../logs-helper';
 
@@ -104,14 +104,10 @@ export const validateRevealOptions = (options?: { tokenGroupRedactions?: any }) 
 };
 
 // flowDB collect-element input error codes. These describe flowDB-only create()
-// constraints (no file elements; `tableName` is the documented identity key, not
-// `table`) that have no privacyDB counterpart, so they are defined locally here
-// — mirroring the FLOWDB_REVEAL_ERROR_CODE / FLOWDB_COLLECT_ERROR_CODE blocks.
+// constraints (`tableName` is the documented identity key, not `table`) that
+// have no privacyDB counterpart, so they are defined locally here — mirroring
+// the FLOWDB_REVEAL_ERROR_CODE / FLOWDB_COLLECT_ERROR_CODE blocks.
 const FLOWDB_COLLECT_INPUT_ERROR_CODE = {
-  FILE_ELEMENTS_NOT_SUPPORTED: {
-    code: 400,
-    description: "Validation error. File elements ('FILE_INPUT' / 'MULTI_FILE_INPUT') are not supported. Use a supported element type.",
-  },
   INVALID_TABLE_KEY_IN_COLLECT: {
     code: 400,
     description: "Validation error. Invalid 'table' key in collect element. Specify 'tableName' instead.",
@@ -133,19 +129,32 @@ export const validateCollectElementInput = (input: CollectElementInput, logLevel
   if (Object.prototype.hasOwnProperty.call(input, 'skyflowId') && !(typeof input.skyflowId === 'string')) {
     throw new SkyflowError(SKYFLOW_ERROR_CODE.INVALID_SKYFLOWID_IN_COLLECT, [], true);
   }
-  // flowDB has no file-element support. flowvault's public ElementType is base-only
-  // (no file types), so a TS caller can't pass them — but a JS caller still can, so
-  // reject the raw string values explicitly rather than letting the collect pipeline
-  // silently drop them. Compared as strings since input.type is typed base-only.
-  const elementType = input.type as string;
-  if (elementType === FileElementType.FILE_INPUT || elementType === FileElementType.MULTI_FILE_INPUT) {
-    throw new SkyflowError(FLOWDB_COLLECT_INPUT_ERROR_CODE.FILE_ELEMENTS_NOT_SUPPORTED, [], true);
-  }
   // flowDB's documented identity key is `tableName` (mapped internally to `table`).
   // Reject a client-supplied `table` so the collect and composable-collect paths
   // behave identically — otherwise `table` works on one path and breaks on the other.
   if (Object.prototype.hasOwnProperty.call(input, 'table')) {
     throw new SkyflowError(FLOWDB_COLLECT_INPUT_ERROR_CODE.INVALID_TABLE_KEY_IN_COLLECT, [], true);
+  }
+};
+
+export const FLOWDB_COLLECT_CONTAINER_ERROR_CODE = {
+  MULTI_FILE_INPUT_NOT_SUPPORTED: {
+    code: 400,
+    description: 'Validation error. MULTI_FILE_INPUT elements are supported only in Composable containers. Use a Composable container, or FILE_INPUT for a single file.',
+  },
+  RETURN_FILE_METADATA_NOT_SUPPORTED: {
+    code: 400,
+    description: "Validation error. 'returnFileMetadata' is not supported for Flow vaults yet. Remove it or set it to false.",
+  },
+};
+
+// Collect containers upload only FILE_INPUT elements; a MULTI_FILE_INPUT
+// element needs the Composable container's uploadMultipleFiles().
+export const validateCollectContainerElementType = (elementType?: string) => {
+  if (elementType === ElementType.MULTI_FILE_INPUT) {
+    throw new SkyflowError(
+      FLOWDB_COLLECT_CONTAINER_ERROR_CODE.MULTI_FILE_INPUT_NOT_SUPPORTED, [], true,
+    );
   }
 };
 
@@ -159,6 +168,14 @@ export const validateCollectElementOptions = (options?: CollectElementOptions) =
     && Object.prototype.hasOwnProperty.call(options, 'returnMockValue')
     && !coreValidators.validateBooleanOptions(options.returnMockValue)) {
     throw new SkyflowError(SKYFLOW_ERROR_CODE.INVALID_BOOLEAN_OPTIONS, ['returnMockValue'], true);
+  }
+  // FlowDB's upload API returns no file metadata, so asking for it is refused
+  // rather than silently ignored. `false` (the shared default) is accepted.
+  // Not in the public type; checked for untyped (JS) callers.
+  if ((options as Record<string, unknown> | undefined)?.returnFileMetadata === true) {
+    throw new SkyflowError(
+      FLOWDB_COLLECT_CONTAINER_ERROR_CODE.RETURN_FILE_METADATA_NOT_SUPPORTED, [], true,
+    );
   }
 };
 

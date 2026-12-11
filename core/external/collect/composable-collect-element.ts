@@ -5,8 +5,7 @@ Copyright (c) 2023 Skyflow, Inc.
 // create()). Variant-agnostic: it only relays element-option updates and the
 // per-element on()/uploadMultipleFiles() wiring through the event bus, so both
 // privacyDB and flowDB use it unchanged. uploadMultipleFiles throws for any
-// non-MULTI_FILE_INPUT element, so the flowDB build (no file upload) never
-// exercises it.
+// non-MULTI_FILE_INPUT element.
 import EventEmitter from '@core/event-emitter';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import {

@@ -9,8 +9,15 @@ Copyright (c) 2025 Skyflow, Inc.
 // Telemetry identity + the error-envelope shape are injected via
 // getSdkNameAndVersion/wrapCallbackError. Because it never overrides
 // registerDataAccessListeners, the base leaves it without the PUREJS_REQUEST /
-// PUREJS_FRAME_READY channel; the handleExtra* hooks stay no-ops (no file paths).
+// PUREJS_FRAME_READY channel. handleExtraCollectRequest handles COLLECT-container
+// file upload (COLLECT_TYPES.FILE_UPLOAD) through FlowDB signed URLs; the reveal
+// hook stays a no-op (no file render in FlowVault yet).
 import { getAccessToken } from '@core/utils/bus-events';
+import { COLLECT_TYPES, ELEMENT_EVENTS_TO_IFRAME, ELEMENTS } from '@core/constants';
+import logs from '@core/utils/logs';
+import SkyflowError from '@core/errors';
+import SKYFLOW_ERROR_CODE from '@core/utils/constants';
+import type IFrameFormElement from '@core/internal/iframe-form';
 import { injectCoralogixTrackingScript } from '@core/helpers';
 import { SdkInfo } from '@core/client';
 import { ICollectedElementsData } from '@core/internal/skyflow-frame/collect-elements';
@@ -27,8 +34,10 @@ import {
   fetchRecordsByTokenIdFlowDB,
   formatRecordsForClientFlowDB,
 } from '../../api-utils/reveal';
-import { IRevealRecord } from '../../utils/common';
+import { uploadFileInputElements, toFlowDBError } from '../../api-utils/file-upload';
+import { IRevealRecord, MessageType } from '../../utils/common';
 import { getSDKNameAndVersion } from '../../utils/helpers';
+import { printLog, parameterizedString } from '../../utils/logs-helper';
 import {
   FlowDBInsertRequestBody, FlowDBUpdateRequestBody,
   TokenizeDataInput, CollectResponse, RevealResponse, RevealError,
@@ -38,6 +47,8 @@ import {
 // base's revealData rejects with the latter). Aliased to keep the class header
 // within line length.
 type FlowDBRevealResult = RevealResponse | RevealError;
+
+const CLASS_NAME = 'SkyflowFrameController';
 
 class SkyflowFrameController
   extends CoreSkyflowFrameController<TokenizeDataInput, CollectResponse, FlowDBRevealResult> {
@@ -64,6 +75,50 @@ class SkyflowFrameController
   // eslint-disable-next-line class-methods-use-this
   protected wrapCallbackError(error: any): any {
     return error?.error !== undefined ? error : { error };
+  }
+
+  // COLLECT-container file upload. Success calls back the response; any failure
+  // (validation, FlowDB, signed-URL PUT, or a partial result) calls back
+  // { error }, which the container rejects with — same contract as skyflow-js.
+  protected handleExtraCollectRequest(data: any, callback: (response: any) => void): void {
+    if (data?.type !== COLLECT_TYPES.FILE_UPLOAD) return;
+    printLog(parameterizedString(logs.infoLogs.CAPTURE_EVENT,
+      CLASS_NAME, ELEMENT_EVENTS_TO_IFRAME.FILE_UPLOAD),
+    MessageType.LOG, this.context.logLevel);
+    const client = this.client;
+    // As in skyflow-js, an upload before the client is set rejects with
+    // CLIENT_CONNECTION instead of throwing inside the bus handler.
+    Promise.resolve()
+      .then(() => {
+        if (!client) throw new SkyflowError(SKYFLOW_ERROR_CODE.CLIENT_CONNECTION, [], true);
+        return getAccessToken(client.toJSON()?.metaData?.uuid || '');
+      })
+      .then((authToken) => uploadFileInputElements(
+        this.getFileInputElements(data.elementIds || [], data.containerId),
+        client,
+        authToken as string,
+      ))
+      .then(({ success, response }) => {
+        callback(success ? response : { error: response });
+      })
+      .catch((error: any) => {
+        callback({ error: toFlowDBError(error) });
+      });
+  }
+
+  // The FILE_INPUT form elements of a COLLECT container. Each element lives in its
+  // own same-origin iframe next to this controller, found by its frame name.
+  private getFileInputElements(elementIds: string[], containerId: string): IFrameFormElement[] {
+    const fileElements: IFrameFormElement[] = [];
+    elementIds.forEach((elementId) => {
+      const frameName = `${elementId}:${containerId}:${this.context.logLevel}:${btoa(this.clientDomain)}`;
+      const frame: any = (window.parent.frames as any)[frameName];
+      const formElement = frame?.document?.getElementById(elementId)?.iFrameFormElement;
+      if (formElement?.fieldType === ELEMENTS.FILE_INPUT.name) {
+        fileElements.push(formElement);
+      }
+    });
+    return fileElements;
   }
 
   protected fetchRevealRecords(

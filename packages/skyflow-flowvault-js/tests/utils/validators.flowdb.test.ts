@@ -152,6 +152,16 @@ describe('validateCollectElementOptions', () => {
     expect(() => validateCollectElementOptions({ returnMockValue: 1 as any }))
       .toThrow(SkyflowError);
   });
+
+  test('rejects returnFileMetadata: true (not supported for Flow vaults yet)', () => {
+    expect(() => validateCollectElementOptions({ returnFileMetadata: true } as any))
+      .toThrow(/'returnFileMetadata' is not supported for Flow vaults yet/);
+  });
+
+  test('accepts returnFileMetadata: false', () => {
+    expect(() => validateCollectElementOptions({ returnFileMetadata: false } as any))
+      .not.toThrow();
+  });
 });
 
 describe('validateRevealElementRecords', () => {
@@ -232,6 +242,19 @@ describe('validateCollectElementInput', () => {
       .not.toThrow();
   });
 
+  test('accepts file element types, with and without skyflowId', () => {
+    expect(() => validateCollectElementInput(
+      { type: 'FILE_INPUT', tableName: 'users', column: 'kyc' } as any, LogLevel.ERROR,
+    )).not.toThrow();
+    expect(() => validateCollectElementInput(
+      { type: 'FILE_INPUT', tableName: 'users', column: 'kyc', skyflowId: 'id-1' } as any,
+      LogLevel.ERROR,
+    )).not.toThrow();
+    expect(() => validateCollectElementInput(
+      { type: 'MULTI_FILE_INPUT', tableName: 'users', column: 'docs' } as any, LogLevel.ERROR,
+    )).not.toThrow();
+  });
+
   test("rejects an input missing the 'type' key", () => {
     expect(() => validateCollectElementInput({} as any, LogLevel.ERROR)).toThrow(SkyflowError);
   });
@@ -257,5 +280,20 @@ describe('validateCollectElementInput', () => {
     expect(() => validateCollectElementInput(
       { type: 'CARD_NUMBER', skyflowId: 'id1' } as any, LogLevel.ERROR,
     )).not.toThrow();
+  });
+});
+
+describe('validateCollectContainerElementType', () => {
+  // eslint-disable-next-line global-require
+  const { validateCollectContainerElementType, FLOWDB_COLLECT_CONTAINER_ERROR_CODE } = require('../../src/utils/validators');
+
+  test('rejects MULTI_FILE_INPUT in a Collect container', () => {
+    expect(() => validateCollectContainerElementType('MULTI_FILE_INPUT'))
+      .toThrow(FLOWDB_COLLECT_CONTAINER_ERROR_CODE.MULTI_FILE_INPUT_NOT_SUPPORTED.description);
+  });
+
+  test('accepts every other element type', () => {
+    expect(() => validateCollectContainerElementType('FILE_INPUT')).not.toThrow();
+    expect(() => validateCollectContainerElementType('CARD_NUMBER')).not.toThrow();
   });
 });

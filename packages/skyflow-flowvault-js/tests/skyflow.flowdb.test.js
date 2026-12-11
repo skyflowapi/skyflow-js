@@ -57,6 +57,8 @@ describe('flowDB Skyflow (BaseSkyflow subclass wiring)', () => {
   test('inherited statics and the flowDB-specific ones are exposed', () => {
     expect(Skyflow.ContainerType).toBeDefined();
     expect(Skyflow.ElementType).toBeDefined();
+    expect(Skyflow.ElementType.FILE_INPUT).toBe('FILE_INPUT');
+    expect(Skyflow.ElementType.MULTI_FILE_INPUT).toBe('MULTI_FILE_INPUT');
     expect(Skyflow.RedactionType).toBeDefined();
     expect(Skyflow.ErrorType).toBeDefined();
     expect(Skyflow.LogLevel).toBeDefined();

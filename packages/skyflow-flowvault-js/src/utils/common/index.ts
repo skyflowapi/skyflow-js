@@ -10,9 +10,9 @@ Copyright (c) 2025 Skyflow, Inc.
 // and the `UpdateType` enum are defined locally; the flowDB request/response
 // bodies live in ../../internal/internal-types.
 
-// Internal @core base element enum — projected into flowDB's public ElementType
+// Internal @core element enums — projected into flowDB's public ElementType
 // below. Not re-exported (only the derived ElementType is public).
-import { BaseElementType } from '@core/constants';
+import { BaseElementType, FileElementType } from '@core/constants';
 
 export {
   ErrorType,
@@ -25,14 +25,14 @@ export {
   ContainerType,
 } from '@core/types';
 
-// flowDB public element-type surface: the shared @core base ONLY. flowDB has no
-// file support, so — unlike privacyDB — it does NOT fold in FileElementType. This
-// is flowvault's "ElementType extends BaseElementType {}" (enums can't be extended
-// in TS, so the base enum is re-projected here). Runtime value + type share one
-// name (legal in TS). BaseElementType stays internal to @core, never public.
-export const ElementType = { ...BaseElementType };
+// flowDB public element-type surface: the shared @core base plus the file
+// elements (FILE_INPUT / MULTI_FILE_INPUT), uploaded through FlowDB signed URLs.
+// Same surface as privacyDB (enums can't be extended in TS, so the enums are
+// merged here). Runtime value + type share one name (legal in TS).
+// BaseElementType / FileElementType stay internal to @core, never public.
+export const ElementType = { ...BaseElementType, ...FileElementType };
 // eslint-disable-next-line @typescript-eslint/no-redeclare
-export type ElementType = BaseElementType;
+export type ElementType = BaseElementType | FileElementType;
 export type {
   IRevealElementOptions,
   ErrorMessages,
@@ -80,17 +80,24 @@ import type {
   CollectElementInput as ICoreCollectElementInput,
 } from '@core/types';
 
-// flowDB collect element options: shared base only — flowDB has no file API, so
-// no file options; declared for symmetry + future flowDB-only options. See 2.3.
-// eslint-disable-next-line @typescript-eslint/no-empty-interface
+// flowDB collect element options: shared base + the file-element options + the
+// flowDB-only `returnMockValue`. See 2.3.
 export interface CollectElementOptions extends ICollectElementOptionsBase {
   returnMockValue?: boolean;
+  // File elements: the skyflow-js options, except `returnFileMetadata`, which is
+  // not supported yet (FlowDB's upload API returns no file metadata). With
+  // `preserveFileName: false` the name is not sent and FlowDB generates one.
+  preserveFileName?: boolean;
+  allowedFileType?: string[];
+  blockEmptyFiles?: boolean;
+  maxFileSize?: number;
+  maxFileCount?: number;
 }
 
-// flowDB element state: shared base + `value` without `Blob` (no file elements).
+// flowDB element state: shared base + `value` including `Blob` (file elements).
 // See Decision 2.5.
 export interface ElementState extends IElementStateBase {
-  value: string | Object | undefined;
+  value: string | Object | Blob | undefined;
 }
 
 // flowDB collect element input. Extends the neutral input with the flowDB
