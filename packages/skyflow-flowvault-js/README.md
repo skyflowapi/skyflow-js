@@ -330,7 +330,7 @@ errorTextStyles: {
 },
 ```
 
-Finally, the `type` field takes a Skyflow ElementType. Each type applies the appropriate regex and validations to the form element. There are currently 8 types:
+Finally, the `type` field takes a Skyflow ElementType. Each type applies the appropriate regex and validations to the form element. The types are:
 - `CARDHOLDER_NAME`
 - `CARD_NUMBER`
 - `EXPIRATION_DATE`
@@ -339,6 +339,10 @@ Finally, the `type` field takes a Skyflow ElementType. Each type applies the app
 - `CVV`
 - `INPUT_FIELD`
 - `PIN`
+- `FILE_INPUT`
+- `MULTI_FILE_INPUT` (Composable containers only)
+
+`FILE_INPUT` and `MULTI_FILE_INPUT` elements upload files instead of collecting text. See [Securely uploading files client-side](#securely-uploading-files-client-side).
   
 
 The `INPUT_FIELD` type is a custom UI element without any built-in validations. For information on validations, see [validations](#validations).
