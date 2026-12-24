@@ -140,6 +140,25 @@ describe('plain-JS insert: batch insert without the follow-up GET op', () => {
     ]);
   });
 
+  test('upsert with tokens false: upsert kept, no tokenization key, skyflow_id only in result', async () => {
+    const clientReq = jest.fn(() => Promise.resolve(plainResponse));
+    const { requests, result } = await runInsert({
+      tokens: false,
+      upsert: [{ table: 'cards', column: 'email' }, { table: 'customers', column: 'email' }],
+    }, clientReq);
+
+    expect(singleBatch(requests)).toStrictEqual(records.records.map((r) => ({
+      method: 'POST', quorum: true, tableName: r.table, fields: r.fields, upsert: 'email',
+    })));
+    expect(result).toStrictEqual({
+      records: [
+        { table: 'cards', skyflow_id: 'id-1' },
+        { table: 'cards', skyflow_id: 'id-2' },
+        { table: 'customers', skyflow_id: 'id-3' },
+      ],
+    });
+  });
+
   test('upsert listing one table: empty upsert on the other table, as before', async () => {
     const clientReq = jest.fn(() => Promise.resolve(tokenizedResponse));
     const { requests } = await runInsert({

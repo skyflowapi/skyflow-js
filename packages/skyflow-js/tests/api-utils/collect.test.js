@@ -676,6 +676,34 @@ describe('constructInsertRecordResponse (tokens on the POST op)', () => {
     expect(constructInsertRecordResponse(response, true, [records[0]]).records).toHaveLength(1);
   });
 
+  test('upsert onto a saved card sending card_number + name: only those tokens come back, no expiry', () => {
+    const response = { responses: [{ records: [{ skyflow_id: 'id-saved', tokens: { card_number: 'tok-c', cardholder_name: 'tok-n', email: 'tok-e' } }] }] };
+    expect(constructInsertRecordResponse(response, true, [records[0]])).toStrictEqual({
+      records: [{ table: 'cards', fields: { skyflow_id: 'id-saved', card_number: 'tok-c', cardholder_name: 'tok-n', email: 'tok-e' } }],
+    });
+  });
+
+  test('upsert of a new card and a saved card in one call: each record gets its own token set, in order', () => {
+    const response = {
+      responses: [
+        { records: [{ skyflow_id: 'id-new', tokens: { card_number: 't1', cardholder_name: 't2', expiry_month: 't3', expiry_year: 't4', email: 't5' } }] },
+        { records: [{ skyflow_id: 'id-saved', tokens: { card_number: 't6', cardholder_name: 't7', email: 't8' } }] },
+      ],
+    };
+    const out = constructInsertRecordResponse(response, true, records.slice(0, 2));
+    expect(out.records.map((r) => [r.fields.skyflow_id, Object.keys(r.fields).sort()])).toStrictEqual([
+      ['id-new', ['card_number', 'cardholder_name', 'email', 'expiry_month', 'expiry_year', 'skyflow_id']],
+      ['id-saved', ['card_number', 'cardholder_name', 'email', 'skyflow_id']],
+    ]);
+  });
+
+  test('upsert of a saved card with the same values: tokens for every column sent', () => {
+    const tokensSent = { card_number: 't1', cardholder_name: 't2', expiry_month: 't3', expiry_year: 't4', email: 't5' };
+    const response = { responses: [{ records: [{ skyflow_id: 'id-saved', tokens: tokensSent }] }] };
+    expect(constructInsertRecordResponse(response, true, [records[0]]).records[0].fields)
+      .toStrictEqual({ skyflow_id: 'id-saved', ...tokensSent });
+  });
+
   test('customer-facing output identical to before, tokens=true (old POST+GET response vs new POST response)', () => {
     const oldResponse = {
       vaultID: 'v1',

@@ -173,6 +173,58 @@ describe('element collect: batch insert without the follow-up GET op', () => {
     expect(response.error).toBeDefined();
   });
 
+  test('additionalFields for the same table (expiry) are merged into that record: one POST op, all tokens back', async () => {
+    const clientReq = jest.fn(() => Promise.resolve({
+      responses: [{ records: [{ skyflow_id: 'id-1', tokens: { card_number: 'tok-c', expiry_month: 'tok-m', expiry_year: 'tok-y' } }] }],
+    }));
+    const { requests, response } = await runCollect(
+      { frameA: element('card_number', 'cards') },
+      { tokens: true, additionalFields: { records: [{ table: 'cards', fields: { expiry_month: '12', expiry_year: '2030' } }] } },
+      clientReq,
+    );
+
+    expect(batchOps(requests)).toStrictEqual([{
+      method: 'POST', quorum: true, tableName: 'cards',
+      fields: { card_number: 'card_number-raw', expiry_month: '12', expiry_year: '2030' }, tokenization: true,
+    }]);
+    expect(response).toStrictEqual({
+      records: [{ table: 'cards', fields: { skyflow_id: 'id-1', card_number: 'tok-c', expiry_month: 'tok-m', expiry_year: 'tok-y' } }],
+    });
+  });
+
+  test('vault 403 on the insert: collect is rejected with the vault error, nothing reported as saved', async () => {
+    const vaultError = { error: { code: 403, description: 'Insert failed. Insufficient permissions.', type: 'FORBIDDEN' } };
+    const clientReq = jest.fn(() => Promise.reject(vaultError));
+    const { requests, response } = await runCollect({ frameA: element('card_number', 'cards') }, { tokens: true }, clientReq);
+
+    expect(batchOps(requests)[0].tokenization).toBe(true);
+    expect(requests.some((r) => r.requestMethod === 'GET')).toBe(false);
+    expect(response.records).toBeUndefined();
+    expect(response.error).toStrictEqual(vaultError);
+  });
+
+  test('insert succeeds but the update uses a wrong skyflow_id: both the insert record and the update error come back', async () => {
+    const updateError = { error: { code: 404, description: 'Record not found', type: 'NOT_FOUND' } };
+    const clientReq = jest.fn((arg) => (arg.requestMethod === 'PUT'
+      ? Promise.reject(updateError)
+      : Promise.resolve({ responses: [{ records: [{ skyflow_id: 'id-new', tokens: { card_number: 'tok-card' } }] }] })));
+    const { requests, response } = await runCollect(
+      {
+        frameA: element('card_number', 'cards'),
+        frameB: element('cardholder_name', 'cards', { skyflowID: 'wrong-id' }),
+      },
+      { tokens: true },
+      clientReq,
+    );
+
+    expect(requests.filter((r) => r.requestMethod === 'PUT')).toHaveLength(1);
+    expect(requests.some((r) => r.requestMethod === 'GET')).toBe(false);
+    expect(response.error.records).toStrictEqual([
+      { table: 'cards', fields: { skyflow_id: 'id-new', card_number: 'tok-card' } },
+    ]);
+    expect(response.error.errors).toStrictEqual([updateError]);
+  });
+
   test('insert plus skyflowID update: batch POST for the insert, PUT for the update, no GET', async () => {
     const clientReq = jest.fn((arg) => Promise.resolve(arg.requestMethod === 'PUT'
       ? { skyflow_id: 'id-existing', tokens: { cardholder_name: 'tok-name' } }
