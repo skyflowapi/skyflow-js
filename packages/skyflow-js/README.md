@@ -782,7 +782,7 @@ cvvElement.mount('#cvv'); //Assumes there is a div with id='#cvv' in the webpage
  ```
  **Sample Response :**
 
-When `tokens` is `true`, the response contains tokens for the columns sent in the request. This holds whether the upsert inserts a new record or updates an existing one. When it updates an existing record, columns that weren't in the request don't appear in `fields`, even if they're tokenized. To get tokens for those columns, pass the returned `skyflow_id` to [`get()`](#using-skyflow-ids-or-unique-column-values) with the `tokens: true` option.
+The response contains tokens for the columns sent in the request, whether the upsert inserts a new record or updates an existing one.
 ```javascript
 {
   "records": [
