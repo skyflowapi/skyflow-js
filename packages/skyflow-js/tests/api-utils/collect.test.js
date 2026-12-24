@@ -1,7 +1,7 @@
 import Client from "@core/client";
 import { checkForElementMatchRule, checkForValueMatch } from "@core/helpers";
 import { constructElementsInsertReq } from "@core/api-utils/collect";
-import { getUpsertColumn, updateRecordsBySkyflowID, insertDataInMultipleFiles, insertDataInCollect, updateRecordsBySkyflowIDComposable, constructUpdateRecordRequest, constructUpdateRecordResponse } from "../../src/api-utils/collect";
+import { getUpsertColumn, constructInsertRecordRequest, constructInsertRecordResponse, updateRecordsBySkyflowID, insertDataInMultipleFiles, insertDataInCollect, updateRecordsBySkyflowIDComposable, constructUpdateRecordRequest, constructUpdateRecordResponse } from "../../src/api-utils/collect";
 import { ValidationRuleType } from "../../src/utils/common";
 import SKYFLOW_ERROR_CODE from "@core/utils/constants";
 import { parameterizedString } from "../../src/utils/logs-helper";
@@ -443,6 +443,245 @@ describe('updateRecordsBySkyflowID', () => {
   });
 });
 
+// Copy of the released (POST + GET) request builder and response parser, kept
+// here only to prove the new ones send the same POST ops and give customers the
+// same output.
+const legacyGetUpsertColumn = (tableName, upsert) => {
+  let column = '';
+  (upsert || []).forEach((o) => { if (o.table === tableName) column = o.column; });
+  return column;
+};
+const legacyConstructInsertRecordRequest = (records, options = { tokens: true }) => {
+  const requestBody = [];
+  if (options?.tokens || options === null) {
+    records.records.forEach((record, index) => {
+      requestBody.push({
+        method: 'POST', quorum: true, tableName: record.table, fields: record.fields,
+        ...(options?.upsert ? { upsert: legacyGetUpsertColumn(record.table, options.upsert) } : {}),
+      });
+      requestBody.push({
+        method: 'GET', tableName: record.table, ID: `$responses.${2 * index}.records.0.skyflow_id`, tokenization: true,
+      });
+    });
+  } else {
+    records.records.forEach((record) => {
+      requestBody.push({
+        method: 'POST', quorum: true, tableName: record.table, fields: record.fields,
+        ...(options?.upsert ? { upsert: legacyGetUpsertColumn(record.table, options.upsert) } : {}),
+      });
+    });
+  }
+  return requestBody;
+};
+const legacyConstructInsertRecordResponse = (responseBody, tokens, records) => {
+  if (tokens) {
+    return {
+      records: responseBody.responses
+        .map((res, index) => {
+          if (index % 2 !== 0) {
+            const skyflowId = responseBody.responses[index - 1].records[0].skyflow_id;
+            delete res.fields['*'];
+            return { table: records[Math.floor(index / 2)].table, fields: { skyflow_id: skyflowId, ...res.fields } };
+          }
+          return res;
+        }).filter((res, index) => index % 2 !== 0),
+    };
+  }
+  return {
+    records: responseBody.responses.map((res, index) => ({ table: records[index].table, skyflow_id: res.records[0].skyflow_id })),
+  };
+};
+
+describe('constructInsertRecordRequest (no follow-up GET op)', () => {
+  const records = {
+    records: [
+      { table: 'cards', fields: { card_number: '4111111111111111', email: 'a@x.io' } },
+      { table: 'cards', fields: { cardholder_name: 'Jane' } },
+      { table: 'customers', fields: { email: 'c@x.io' } },
+    ],
+  };
+
+  test('tokens=true: one POST op per record with tokenization=true, no GET or ID ops', () => {
+    const body = constructInsertRecordRequest(records, { tokens: true });
+    expect(body).toStrictEqual([
+      { method: 'POST', quorum: true, tableName: 'cards', fields: records.records[0].fields, tokenization: true },
+      { method: 'POST', quorum: true, tableName: 'cards', fields: records.records[1].fields, tokenization: true },
+      { method: 'POST', quorum: true, tableName: 'customers', fields: records.records[2].fields, tokenization: true },
+    ]);
+    body.forEach((op) => expect(op).not.toHaveProperty('ID'));
+    expect(JSON.stringify(body)).not.toContain('$responses');
+  });
+
+  test('tokens=false: body unchanged from before, no tokenization key', () => {
+    const body = constructInsertRecordRequest(records, { tokens: false });
+    expect(body).toStrictEqual(legacyConstructInsertRecordRequest(records, { tokens: false }));
+    body.forEach((op) => expect(op).not.toHaveProperty('tokenization'));
+  });
+
+  test('tokens=true: the POST ops are the old POST ops plus tokenization=true', () => {
+    const options = { tokens: true, upsert: [{ table: 'cards', column: 'email' }] };
+    const oldPostOps = legacyConstructInsertRecordRequest(records, options).filter((op) => op.method === 'POST');
+    expect(constructInsertRecordRequest(records, options))
+      .toStrictEqual(oldPostOps.map((op) => ({ ...op, tokenization: true })));
+  });
+
+  test.each([
+    ['options omitted (default)', undefined, true],
+    ['options null', null, true],
+    ['tokens unset in options', {}, false],
+    ['tokens false', { tokens: false }, false],
+  ])('%s: tokens requested follows the previous rule', (_label, options, withTokens) => {
+    const body = constructInsertRecordRequest(records, options);
+    const hadGet = legacyConstructInsertRecordRequest(records, options).some((op) => op.method === 'GET');
+    expect(hadGet).toBe(withTokens);
+    body.forEach((op) => {
+      if (withTokens) expect(op.tokenization).toBe(true);
+      else expect(op).not.toHaveProperty('tokenization');
+    });
+  });
+
+  test('tokens=true with upsert: upsert column per table, empty for tables not listed, tokenization kept', () => {
+    const body = constructInsertRecordRequest(records, {
+      tokens: true,
+      upsert: [{ table: 'customers', column: 'email' }],
+    });
+    expect(body.map((op) => [op.method, op.upsert, op.tokenization])).toStrictEqual([
+      ['POST', '', true], ['POST', '', true], ['POST', 'email', true],
+    ]);
+  });
+
+  test('tokens=false with upsert: upsert kept, no tokenization key', () => {
+    const body = constructInsertRecordRequest(records, { tokens: false, upsert: [{ table: 'cards', column: 'email' }] });
+    expect(body.map((op) => op.upsert)).toStrictEqual(['email', 'email', '']);
+    body.forEach((op) => expect(op).not.toHaveProperty('tokenization'));
+  });
+
+  test('no upsert key when the upsert option is absent', () => {
+    constructInsertRecordRequest(records, { tokens: true }).forEach((op) => expect(op).not.toHaveProperty('upsert'));
+  });
+});
+
+describe('constructInsertRecordResponse (tokens on the POST op)', () => {
+  const records = [
+    { table: 'cards', fields: {} },
+    { table: 'cards', fields: {} },
+    { table: 'customers', fields: {} },
+  ];
+
+  test('several records across two tables: tokens mapped to the right record by index', () => {
+    const response = {
+      vaultID: 'v1',
+      responses: [
+        { records: [{ skyflow_id: 'id-1', tokens: { card_number: 'tok-1', cardholder_name: 'tok-2' } }] },
+        { records: [{ skyflow_id: 'id-2', tokens: { card_number: 'tok-3' } }] },
+        { records: [{ skyflow_id: 'id-3', tokens: { email: 'tok-4' } }] },
+      ],
+    };
+    expect(constructInsertRecordResponse(response, true, records)).toStrictEqual({
+      records: [
+        { table: 'cards', fields: { skyflow_id: 'id-1', card_number: 'tok-1', cardholder_name: 'tok-2' } },
+        { table: 'cards', fields: { skyflow_id: 'id-2', card_number: 'tok-3' } },
+        { table: 'customers', fields: { skyflow_id: 'id-3', email: 'tok-4' } },
+      ],
+    });
+  });
+
+  test('nested token objects stay nested', () => {
+    const response = {
+      responses: [{ records: [{ skyflow_id: 'id-1', tokens: { first_name: 'tok-f', primary_card: { card_number: 'tok-c', cvv: 'tok-v' } } }] }],
+    };
+    expect(constructInsertRecordResponse(response, true, [records[0]])).toStrictEqual({
+      records: [{ table: 'cards', fields: { skyflow_id: 'id-1', first_name: 'tok-f', primary_card: { card_number: 'tok-c', cvv: 'tok-v' } } }],
+    });
+  });
+
+  test('tokens=false: table + skyflow_id, as before', () => {
+    const response = {
+      responses: [
+        { records: [{ skyflow_id: 'id-1' }] },
+        { records: [{ skyflow_id: 'id-2' }] },
+        { records: [{ skyflow_id: 'id-3' }] },
+      ],
+    };
+    expect(constructInsertRecordResponse(response, false, records)).toStrictEqual({
+      records: [
+        { table: 'cards', skyflow_id: 'id-1' },
+        { table: 'cards', skyflow_id: 'id-2' },
+        { table: 'customers', skyflow_id: 'id-3' },
+      ],
+    });
+  });
+
+  test('short response: no crash, the records without an entry come back without fields', () => {
+    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: { card_number: 'tok-1' } }] }] };
+    expect(constructInsertRecordResponse(response, true, records)).toStrictEqual({
+      records: [
+        { table: 'cards', fields: { skyflow_id: 'id-1', card_number: 'tok-1' } },
+        { table: 'cards' },
+        { table: 'customers' },
+      ],
+    });
+  });
+
+  test.each([
+    ['no responses key', {}],
+    ['responses not an array', { responses: 'oops' }],
+    ['entry without records', { responses: [{}, { records: [] }, null] }],
+    ['null body', null],
+  ])('malformed response (%s): no crash, records without fields', (_label, body) => {
+    [true, false].forEach((tokens) => {
+      expect(constructInsertRecordResponse(body, tokens, records)).toStrictEqual({
+        records: [{ table: 'cards' }, { table: 'cards' }, { table: 'customers' }],
+      });
+    });
+  });
+
+  test('tokens=true but the entry has no tokens object: skyflow_id only in fields', () => {
+    const response = {
+      responses: [
+        { records: [{ skyflow_id: 'id-1' }] },
+        { records: [{ skyflow_id: 'id-2', tokens: null }] },
+        { records: [{ skyflow_id: 'id-3', tokens: 'not-an-object' }] },
+      ],
+    };
+    expect(constructInsertRecordResponse(response, true, records).records.map((r) => r.fields)).toStrictEqual([
+      { skyflow_id: 'id-1' }, { skyflow_id: 'id-2' }, { skyflow_id: 'id-3' },
+    ]);
+  });
+
+  test('customer-facing output identical to before, tokens=true (old POST+GET response vs new POST response)', () => {
+    const oldResponse = {
+      vaultID: 'v1',
+      responses: [
+        { records: [{ skyflow_id: 'id-1' }] },
+        { fields: { '*': 'id-1', skyflow_id: 'id-1', card_number: 'tok-1', primary_card: { cvv: 'tok-v' } } },
+        { records: [{ skyflow_id: 'id-2' }] },
+        { fields: { '*': 'id-2', skyflow_id: 'id-2', email: 'tok-4' } },
+      ],
+    };
+    const newResponse = {
+      vaultID: 'v1',
+      responses: [
+        { records: [{ skyflow_id: 'id-1', tokens: { card_number: 'tok-1', primary_card: { cvv: 'tok-v' } } }] },
+        { records: [{ skyflow_id: 'id-2', tokens: { email: 'tok-4' } }] },
+      ],
+    };
+    const twoRecords = [records[0], records[2]];
+    const before = legacyConstructInsertRecordResponse(oldResponse, true, twoRecords);
+    const after = constructInsertRecordResponse(newResponse, true, twoRecords);
+    expect(after).toStrictEqual(before);
+    expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+  });
+
+  test('customer-facing output identical to before, tokens=false (same response both ways)', () => {
+    const response = { vaultID: 'v1', responses: [{ records: [{ skyflow_id: 'id-1' }] }, { records: [{ skyflow_id: 'id-3' }] }] };
+    const twoRecords = [records[0], records[2]];
+    const before = legacyConstructInsertRecordResponse(JSON.parse(JSON.stringify(response)), false, twoRecords);
+    const after = constructInsertRecordResponse(response, false, twoRecords);
+    expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+  });
+});
+
 describe('insertDataInCollect', () => {
   const buildClient = () => ({
     config: { vaultID: 'vault123', vaultURL: 'https://vaulturl.com' },
@@ -455,11 +694,10 @@ describe('insertDataInCollect', () => {
     const client = buildClient();
     const options = { tokens: true };
     const recordsPayload = { records: [{ table: 'table1', fields: { cvv: '122' } }] };
-    // Mock response shape expected by constructInsertRecordResponse when tokens=true
+    // One POST response per record; tokens come on the POST (no GET op).
     client.request.mockResolvedValue({
       responses: [
-        { records: [{ skyflow_id: 'sky123' }] }, // POST response (index 0)
-        { fields: { '*': 'ignore', cvv: 'tok-cvv-999' } }, // GET response (index 1)
+        { records: [{ skyflow_id: 'sky123', tokens: { cvv: 'tok-cvv-999' } }] },
       ],
     });
   const result = await insertDataInCollect(recordsPayload.records, client, options, finalInsertRecords, 'auth-token');
@@ -523,8 +761,7 @@ describe('insertDataInMultipleFiles', () => {
     const recordsPayload = { records: [{ table: 'files_table', fields: { file_ref: 'ref1' } }] };
     client.request.mockResolvedValue({
       responses: [
-        { records: [{ skyflow_id: 'file123' }] },
-        { fields: { '*': 'ignore', file_ref: 'tok-file-abc' } },
+        { records: [{ skyflow_id: 'file123', tokens: { file_ref: 'tok-file-abc' } }] },
       ],
     });
   const result = await insertDataInMultipleFiles(recordsPayload.records, client, options, finalInsertRecords, 'auth-token');

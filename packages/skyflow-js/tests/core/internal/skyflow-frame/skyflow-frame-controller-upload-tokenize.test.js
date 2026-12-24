@@ -680,8 +680,7 @@ describe('SkyflowFrameController - tokenize function', () => {
 
     const insertResponse = {
       responses: [
-        { records: [{ skyflow_id: 'id1' }] },
-        { fields: { card_number: 'token1', '*': 'ignored' } },
+        { records: [{ skyflow_id: 'id1', tokens: { card_number: 'token1' } }] },
         // { records: [{ skyflow_id: 'id' }] }, 
         // { fields: { card_number: 'token1', '*': 'ignored' } },
       ]
@@ -759,8 +758,7 @@ describe('SkyflowFrameController - tokenize function', () => {
 
     const insertResponse = {
       responses: [
-        { records: [{ skyflow_id: 'id1' }] },
-        { fields: { card_number: 'token1', '*': 'ignored' } },
+        { records: [{ skyflow_id: 'id1', tokens: { card_number: 'token1' } }] },
       ]
     };
     const updateRes = { records: [{ skyflow_id: 'id',
@@ -834,8 +832,7 @@ describe('SkyflowFrameController - tokenize function', () => {
 
     const insertResponse = {
       responses: [
-        { records: [{ skyflow_id: 'id1' }] },
-        { fields: { card_number: 'token1', '*': 'ignored' } },
+        { records: [{ skyflow_id: 'id1', tokens: { card_number: 'token1' } }] },
       ]
     };
     const updateRes = { records: [{ skyflow_id: 'id',
@@ -1031,8 +1028,7 @@ describe('SkyflowFrameController - tokenize function', () => {
     const clientReq = jest.fn(() => Promise.resolve(
       {
       responses: [
-        { records: [{ skyflow_id: 'id1' }] },
-        { fields: { card_number: 'token1', '*': 'ignored' } },
+        { records: [{ skyflow_id: 'id1', tokens: { card_number: 'token1' } }] },
       ]
     }
     ));
@@ -1083,8 +1079,7 @@ describe('SkyflowFrameController - tokenize function', () => {
     }));
     const mockResponseBody = {
       responses: [
-        { records: [{ skyflow_id: 'id1' }] },
-        { fields: { card_number: 'token1', '*': 'ignored' } },
+        { records: [{ skyflow_id: 'id1', tokens: { card_number: 'token1' } }] },
       ]
     };
     let requestCount = 0;
@@ -1281,15 +1276,12 @@ describe('SkyflowFrameController - tokenize function', () => {
             records: [
               {
                 skyflow_id: 'test-id-1',
+                tokens: {
+                  card_number: '4111-xxxx-xxxx-1111',
+                  cvv: '123',
+                },
               },
             ],
-          },
-          {
-            fields: {
-              '*': 'some-random',
-              card_number: '4111-xxxx-xxxx-1111',
-              cvv: '123',
-            },
           },
         ],
       }
@@ -1353,15 +1345,12 @@ describe('SkyflowFrameController - tokenize function', () => {
           records: [
             {
               skyflow_id: 'test-id-1',
+              tokens: {
+                card_number: '4111-xxxx-xxxx-1111',
+                cvv: '123',
+              },
             },
           ],
-        },
-        {
-          fields: {
-            '*': 'some-random',
-            card_number: '4111-xxxx-xxxx-1111',
-            cvv: '123',
-          },
         },
       ],
     }
@@ -1433,15 +1422,12 @@ describe('SkyflowFrameController - tokenize function', () => {
           records: [
             {
               skyflow_id: 'test-id-1',
+              tokens: {
+                card_number: '4111-xxxx-xxxx-1111',
+                cvv: '123',
+              },
             },
           ],
-        },
-        {
-          fields: {
-            '*': 'some-random',
-            card_number: '4111-xxxx-xxxx-1111',
-            cvv: '123',
-          },
         },
       ],
     }

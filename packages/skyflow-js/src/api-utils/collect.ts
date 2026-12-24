@@ -34,73 +34,60 @@ export const getUpsertColumn = (tableName: string, options:Array<IUpsertOptions>
 
   return uniqueColumn;
 };
+// One POST op per record. When tokens are requested the op carries
+// `tokenization: true`, so the POST itself returns the tokens and no follow-up
+// GET op is needed. When they are not, the op is unchanged (no `tokenization`
+// key). "Tokens requested" keeps the previous rule: a truthy `tokens`, or null
+// options; omitted options default to `{ tokens: true }`.
 export const constructInsertRecordRequest = (
   records: IInsertRecordInput,
   options: Record<string, any> = { tokens: true },
 ): Array<BatchInsertRequestBody> => {
-  const requestBody: Array<BatchInsertRequestBody> = [];
-  if (options?.tokens || options === null) {
-    records.records.forEach((record, index) => {
-      const upsertColumn = getUpsertColumn(record.table, options.upsert);
-      requestBody.push({
-        method: 'POST',
-        quorum: true,
-        tableName: record.table,
-        fields: record.fields,
-        ...(options?.upsert ? { upsert: upsertColumn } : {}),
-      });
-      requestBody.push({
-        method: 'GET',
-        tableName: record.table,
-        ID: `$responses.${2 * index}.records.0.skyflow_id`,
-        tokenization: true,
-      });
-    });
-  } else {
-    records.records.forEach((record) => {
-      const elseUpsertColumn = getUpsertColumn(record.table, options.upsert);
-
-      requestBody.push({
-        method: 'POST',
-        quorum: true,
-        tableName: record.table,
-        fields: record.fields,
-        ...(options?.upsert ? { upsert: elseUpsertColumn } : {}),
-      });
-    });
-  }
-  return requestBody;
+  const withTokens = Boolean(options?.tokens) || options === null;
+  return records.records.map((record) => ({
+    method: 'POST',
+    quorum: true,
+    tableName: record.table,
+    fields: record.fields,
+    ...(withTokens ? { tokenization: true } : {}),
+    ...(options?.upsert ? { upsert: getUpsertColumn(record.table, options.upsert) } : {}),
+  }));
 };
 
+// The vault returns one responses[] entry per POST op, in request order, so
+// record i is read from responses[i].records[0]. With tokenization that entry
+// carries `tokens` (possibly nested), which are returned under `fields` next to
+// `skyflow_id`, as the GET result used to be. A missing or malformed entry does
+// not throw: that record comes back with its table only, without fields.
 export const constructInsertRecordResponse = (
   responseBody: any,
   tokens: boolean,
   records: IInsertRecord[],
 ): InsertResponse => {
-  if (tokens) {
-    return {
-      records: responseBody.responses
-        .map((res, index) => {
-          if (index % 2 !== 0) {
-            const skyflowId = responseBody.responses[index - 1].records[0].skyflow_id;
-            delete res.fields['*'];
-            return {
-              table: records[Math.floor(index / 2)].table,
-              fields: {
-                skyflow_id: skyflowId,
-                ...res.fields,
-              },
-            };
-          }
-          return res;
-        }).filter((res, index) => index % 2 !== 0),
-    };
-  }
+  const responses = Array.isArray(responseBody?.responses) ? responseBody.responses : [];
+  // Cast keeps the public InsertResponse type untouched: as before, the
+  // tokens=false shape ({ table, skyflow_id }) has no `fields`.
   return {
-    records: responseBody.responses.map((res, index) => ({
-      table: records[index].table,
-      skyflow_id: res.records[0].skyflow_id,
-    })),
+    records: (records || []).map((inputRecord, index): any => {
+      const record = responses[index]?.records?.[0];
+      if (!record) {
+        return { table: inputRecord.table };
+      }
+      if (tokens) {
+        const recordTokens = record.tokens && typeof record.tokens === 'object' ? record.tokens : {};
+        return {
+          table: inputRecord.table,
+          fields: {
+            skyflow_id: record.skyflow_id,
+            ...recordTokens,
+          },
+        };
+      }
+      return {
+        table: inputRecord.table,
+        skyflow_id: record.skyflow_id,
+      };
+    }),
   };
 };
 

@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 - `returnFileMetadata` option on `FILE_INPUT` and `MULTI_FILE_INPUT` elements (default `false`): when `true`, each entry of the `fileUploadResponse` from `uploadFiles()` and `uploadMultipleFiles()` includes `fileMetadata` (`fileName`, `fileSize`, `fileType`)
 - `returnFileMetadata` option on file render elements, passed in the `create()` options like `enableCopy` (default `true`, preserving existing behaviour): set `false` to omit `fileMetadata` from the render response; applies to reveal and composable reveal containers
 - `FileUploadMetadata` type export
+### Changed
+- `insert()`, `collect()` and composable `collect()` no longer add a follow-up GET operation to the batch request to fetch tokens. When tokens are requested (`tokens: true`, the default), each insert operation sends `tokenization: true` and the tokens are read from the insert response. With `tokens: false` the request is unchanged. The response shape returned to callers is unchanged.
+- With `upsert`, when the operation updates an existing row, the response now contains tokens only for the columns sent in the request. Previously it contained tokens for every tokenized column in the row.
 ### Fixed
 - `uploadFiles()` on a collect container returned each `fileUploadResponse` entry as a JSON string (visible as escaped quotes); entries are now plain objects, matching the composable container and the documented response. Callers that worked around this with their own `JSON.parse` must remove it.
 
