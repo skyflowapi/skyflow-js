@@ -902,14 +902,11 @@ export const insertResponse = {
             records: [
                 {
                     skyflow_id: 'testId',
+                    tokens: {
+                        cvv: 'cvvToken',
+                    },
                 },
             ],
-        },
-        {
-            fields: {
-                '*': 'testId',
-                cvv: 'cvvToken'
-            },
         },
     ],
 };

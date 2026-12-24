@@ -38,71 +38,41 @@ export const constructInsertRecordRequest = (
   records: IInsertRecordInput,
   options: Record<string, any> = { tokens: true },
 ): Array<BatchInsertRequestBody> => {
-  const requestBody: Array<BatchInsertRequestBody> = [];
-  if (options?.tokens || options === null) {
-    records.records.forEach((record, index) => {
-      const upsertColumn = getUpsertColumn(record.table, options.upsert);
-      requestBody.push({
-        method: 'POST',
-        quorum: true,
-        tableName: record.table,
-        fields: record.fields,
-        ...(options?.upsert ? { upsert: upsertColumn } : {}),
-      });
-      requestBody.push({
-        method: 'GET',
-        tableName: record.table,
-        ID: `$responses.${2 * index}.records.0.skyflow_id`,
-        tokenization: true,
-      });
-    });
-  } else {
-    records.records.forEach((record) => {
-      const elseUpsertColumn = getUpsertColumn(record.table, options.upsert);
-
-      requestBody.push({
-        method: 'POST',
-        quorum: true,
-        tableName: record.table,
-        fields: record.fields,
-        ...(options?.upsert ? { upsert: elseUpsertColumn } : {}),
-      });
-    });
-  }
-  return requestBody;
+  const withTokens = Boolean(options?.tokens) || options === null;
+  return records.records.map((record) => ({
+    method: 'POST',
+    quorum: true,
+    tableName: record.table,
+    fields: record.fields,
+    ...(withTokens ? { tokenization: true } : {}),
+    ...(options?.upsert ? { upsert: getUpsertColumn(record.table, options.upsert) } : {}),
+  }));
 };
 
 export const constructInsertRecordResponse = (
   responseBody: any,
   tokens: boolean,
   records: IInsertRecord[],
-): InsertResponse => {
-  if (tokens) {
+): InsertResponse => ({
+  records: responseBody.responses.map((res, index): any => {
+    const skyflowId = res.records[0].skyflow_id;
+    if (tokens) {
+      const recordTokens = res.records[0].tokens;
+      const fields = { skyflow_id: skyflowId };
+      Object.keys(recordTokens).forEach((key) => {
+        if (key !== '*') fields[key] = recordTokens[key];
+      });
+      return {
+        table: records[index].table,
+        fields,
+      };
+    }
     return {
-      records: responseBody.responses
-        .map((res, index) => {
-          if (index % 2 !== 0) {
-            const skyflowId = responseBody.responses[index - 1].records[0].skyflow_id;
-            delete res.fields['*'];
-            return {
-              table: records[Math.floor(index / 2)].table,
-              fields: {
-                skyflow_id: skyflowId,
-                ...res.fields,
-              },
-            };
-          }
-          return res;
-        }).filter((res, index) => index % 2 !== 0),
-    };
-  }
-  return {
-    records: responseBody.responses.map((res, index) => ({
       table: records[index].table,
-      skyflow_id: res.records[0].skyflow_id,
-    })),
-  };
-};
+      skyflow_id: skyflowId,
+    };
+  }),
+});
 
 export const constructUpdateRecordRequest = (
   updateData: IUpdateRequest,
