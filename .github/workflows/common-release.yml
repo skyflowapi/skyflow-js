@@ -105,6 +105,19 @@ jobs:
             echo "RELEASE_VERSION=${BASE_VERSION}" >> $GITHUB_ENV
           fi
 
+      # Public releases: main is protected, so CI cannot push the version bump.
+      # Bump package.json in a PR before tagging; this fails the run early if
+      # the tag and package.json disagree. Must run before "Bump Version".
+      - name: Verify tag matches package.json
+        if: ${{ inputs.tag == 'public' }}
+        run: |
+          PKG_VERSION=$(node -p "require('./${{ inputs.PACKAGE_DIR }}/package.json').version")
+          if [ "$PKG_VERSION" != "${{ env.RELEASE_VERSION }}" ]; then
+            echo "Error: tag version ${{ env.RELEASE_VERSION }} does not match ${{ inputs.PACKAGE_DIR }}/package.json version $PKG_VERSION."
+            echo "Update the version in a PR to main, merge it, then tag that commit."
+            exit 1
+          fi
+
       - name: Bump Version
         run: |
           chmod +x ./scripts/bump_version.sh
@@ -112,7 +125,7 @@ jobs:
 
       - name: Resolve Branch for the Tagged Commit
         id: resolve-branch
-        if: ${{ inputs.tag == 'beta' || inputs.tag == 'public' }} 
+        if: ${{ inputs.tag == 'beta' }}
         run: |
           TAG_COMMIT=$(git rev-list -n 1 ${{ github.ref_name }})
 
@@ -127,7 +140,7 @@ jobs:
           echo "branch_name=$BRANCH_NAME" >> $GITHUB_ENV
 
       - name: Commit Changes
-        if: ${{ inputs.tag == 'beta' || inputs.tag == 'public' }}
+        if: ${{ inputs.tag == 'beta' }}
         run: |
           git config user.name ${{ github.actor }}
           git config user.email ${{ github.actor }}@users.noreply.github.com
