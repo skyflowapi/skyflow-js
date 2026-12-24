@@ -780,7 +780,9 @@ cvvElement.mount('#cvv'); //Assumes there is a div with id='#cvv' in the webpage
   ]
 })
  ```
- **Skyflow returns tokens for the record you just inserted.**
+ **Sample Response :**
+
+When `tokens` is `true`, the response contains tokens for the columns sent in the request. This holds whether the upsert inserts a new record or updates an existing one. When it updates an existing record, columns that weren't in the request don't appear in `fields`, even if they're tokenized. To get tokens for those columns, pass the returned `skyflow_id` to [`get()`](#using-skyflow-ids-or-unique-column-values) with the `tokens: true` option.
 ```javascript
 {
   "records": [
@@ -788,8 +790,8 @@ cvvElement.mount('#cvv'); //Assumes there is a div with id='#cvv' in the webpage
       "table": "cards",
       "fields": {
         "skyflow_id": "431eaa6c-5c15-4513-aa15-29f50babe882",
-        "cardNumber": "f3907186-e7e2-466f-91e5-48e12c2bcbc1",
-        "gender": "12f670af-6c7d-4837-83fb-30365fbc0b1e"
+        "card_number": "f3907186-e7e2-466f-91e5-48e12c2bcbc1",
+        "cvv": "1989cb56-63da-4482-a2df-1f74cd0dd1a5"
       }
     }
   ]
