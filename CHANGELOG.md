@@ -2,7 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.9.0] - 2026-12-24
+### Changed
+- `insert()`, `collect()` and composable `collect()` no longer add a follow-up GET operation to the batch request to fetch tokens. When tokens are requested (`tokens: true`, the default), each insert operation sends `tokenization: true` and the tokens are read from the insert response. With `tokens: false` the request is unchanged. The response structure is unchanged; for an upsert that updates an existing row, `fields` contains tokens only for the columns sent.
+- With `upsert`, when the operation updates an existing row, the response now contains tokens only for the columns sent in the request. Previously it contained tokens for every tokenized column in the row. If you need tokens for other columns of that row, send all the columns you need in the upsert, or fetch the tokens from your backend with a service account that has the required permissions.
+
+## [2.8.1] - 2026-10-21
 ### Added
 - `returnFileMetadata` option on `FILE_INPUT` and `MULTI_FILE_INPUT` elements (default `false`): when `true`, each entry of the `fileUploadResponse` from `uploadFiles()` and `uploadMultipleFiles()` includes `fileMetadata` (`fileName`, `fileSize`, `fileType`)
 - `returnFileMetadata` option on file render elements, passed in the `create()` options like `enableCopy` (default `true`, preserving existing behaviour): set `false` to omit `fileMetadata` from the render response; applies to reveal and composable reveal containers

@@ -67,23 +67,18 @@ const insertResponse = {
   vaultID: 'vault123',
   responses: [
     {
-      table: 'table1',
       records: [
         {
           skyflow_id: 'testId',
+          tokens: {
+            first_name: 'token1',
+            primary_card: {
+              card_number: 'token2',
+              cvv: 'token3',
+            },
+          },
         },
       ],
-    },
-    {
-      table: 'table1',
-      fields: {
-        '*': 'testId',
-        first_name: 'token1',
-        primary_card: {
-          card_number: 'token2',
-          cvv: 'token3',
-        },
-      },
     },
   ],
 };
@@ -363,7 +358,12 @@ describe('Inserting records into the vault', () => {
     setTimeout(() => {
       expect(cb2.mock.calls[0][0].records.length).toBe(1);
       expect(cb2.mock.calls[0][0].records[0].fields).toBeDefined();
+      expect(cb2.mock.calls[0][0].records[0].fields.skyflow_id).toBe('testId');
       expect(cb2.mock.calls[0][0].error).toBeUndefined();
+      // Single batch call: one POST op per record with tokenization, no GET op.
+      const ops = JSON.parse(clientReq.mock.calls[0][0].body).records;
+      expect(ops.every((op) => op.method === 'POST' && op.tokenization === true)).toBe(true);
+      expect(ops.some((op) => op.method === 'GET')).toBe(false);
       done();
     }, 1000);
   });
