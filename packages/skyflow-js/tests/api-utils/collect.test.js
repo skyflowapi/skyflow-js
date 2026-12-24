@@ -612,41 +612,68 @@ describe('constructInsertRecordResponse (tokens on the POST op)', () => {
     });
   });
 
-  test('short response: no crash, the records without an entry come back without fields', () => {
-    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: { card_number: 'tok-1' } }] }] };
-    expect(constructInsertRecordResponse(response, true, records)).toStrictEqual({
-      records: [
-        { table: 'cards', fields: { skyflow_id: 'id-1', card_number: 'tok-1' } },
-        { table: 'cards' },
-        { table: 'customers' },
-      ],
+  // Bad 200s: the new parser must give the caller what the previous version gave for
+  // the same bad response in its own POST + GET shape. Each case: [name, tokens, new body, previous body].
+  const GET_OK = { fields: { skyflow_id: 'id-1', card_number: 't' } };
+  const BAD_200 = [
+    ['HTML body', true, '<html>gateway</html>', '<html>gateway</html>'],
+    ['no responses key', true, {}, {}],
+    ['null body', true, null, null],
+    ['null entry', true, { responses: [null] }, { responses: [null, GET_OK] }],
+    ['empty records', true, { responses: [{ records: [] }] }, { responses: [{ records: [] }, GET_OK] }],
+    ['tokens null / GET without fields', true, { responses: [{ records: [{ skyflow_id: 'id-1', tokens: null }] }] }, { responses: [{ records: [{ skyflow_id: 'id-1' }] }, {}] }],
+    ['tokens missing / GET without fields', true, { responses: [{ records: [{ skyflow_id: 'id-1' }] }] }, { responses: [{ records: [{ skyflow_id: 'id-1' }] }, {}] }],
+    ['record without skyflow_id', true, { responses: [{ records: [{ tokens: { card_number: 't' } }] }] }, { responses: [{ records: [{}] }, { fields: { card_number: 't' } }] }],
+    ['no tokenized column: tokens {} / GET only skyflow_id', true, { responses: [{ records: [{ skyflow_id: 'id-1', tokens: {} }] }] }, { responses: [{ records: [{ skyflow_id: 'id-1' }] }, { fields: { skyflow_id: 'id-1' } }] }],
+    ['tokens false: null entry', false, { responses: [null] }, { responses: [null] }],
+    ['tokens false: empty records', false, { responses: [{ records: [] }] }, { responses: [{ records: [] }] }],
+    ['tokens false: record without skyflow_id', false, { responses: [{ records: [{}] }] }, { responses: [{ records: [{}] }] }],
+    ['tokens false: tokens null is ignored', false, { responses: [{ records: [{ skyflow_id: 'id-1', tokens: null }] }] }, { responses: [{ records: [{ skyflow_id: 'id-1' }] }] }],
+  ];
+  const outcome = (fn) => {
+    try { return { resolved: fn() }; } catch (e) { return { rejected: e.constructor.name }; }
+  };
+
+  test.each(BAD_200)('bad 200 (%s, tokens=%s): same outcome as the previous version', (_name, tokens, newBody, oldBody) => {
+    const clone = (b) => JSON.parse(JSON.stringify(b));
+    const before = outcome(() => legacyConstructInsertRecordResponse(clone(oldBody), tokens, [records[0]]));
+    const after = outcome(() => constructInsertRecordResponse(clone(newBody), tokens, [records[0]]));
+    expect(after).toStrictEqual(before);
+  });
+
+  test('bad 200 outcomes: the rejecting cases reject with a TypeError, as in the previous version', () => {
+    const rejecting = BAD_200.filter(([name]) => !/skyflow_id|no tokenized|tokens null is ignored/.test(name));
+    rejecting.forEach(([, tokens, newBody]) => {
+      expect(() => constructInsertRecordResponse(JSON.parse(JSON.stringify(newBody)), tokens, [records[0]])).toThrow(TypeError);
     });
   });
 
-  test.each([
-    ['no responses key', {}],
-    ['responses not an array', { responses: 'oops' }],
-    ['entry without records', { responses: [{}, { records: [] }, null] }],
-    ['null body', null],
-  ])('malformed response (%s): no crash, records without fields', (_label, body) => {
-    [true, false].forEach((tokens) => {
-      expect(constructInsertRecordResponse(body, tokens, records)).toStrictEqual({
-        records: [{ table: 'cards' }, { table: 'cards' }, { table: 'customers' }],
-      });
+  test('tokens=true with tokens: {} (record has no tokenized column): success, skyflow_id only in fields', () => {
+    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: {} }] }] };
+    expect(constructInsertRecordResponse(response, true, [records[0]])).toStrictEqual({
+      records: [{ table: 'cards', fields: { skyflow_id: 'id-1' } }],
     });
   });
 
-  test('tokens=true but the entry has no tokens object: skyflow_id only in fields', () => {
-    const response = {
-      responses: [
-        { records: [{ skyflow_id: 'id-1' }] },
-        { records: [{ skyflow_id: 'id-2', tokens: null }] },
-        { records: [{ skyflow_id: 'id-3', tokens: 'not-an-object' }] },
-      ],
-    };
-    expect(constructInsertRecordResponse(response, true, records).records.map((r) => r.fields)).toStrictEqual([
-      { skyflow_id: 'id-1' }, { skyflow_id: 'id-2' }, { skyflow_id: 'id-3' },
-    ]);
+  test("'*' key in tokens is not returned, as the previous version removed it from the GET fields", () => {
+    const vaultTokens = { '*': 'id-1', card_number: 'tok-1', primary_card: { cvv: 'tok-v' } };
+    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: vaultTokens }] }] };
+    const after = constructInsertRecordResponse(response, true, [records[0]]);
+    expect(after).toStrictEqual({
+      records: [{ table: 'cards', fields: { skyflow_id: 'id-1', card_number: 'tok-1', primary_card: { cvv: 'tok-v' } } }],
+    });
+    // same output as the previous version for its POST + GET response carrying '*'
+    const before = legacyConstructInsertRecordResponse({
+      responses: [{ records: [{ skyflow_id: 'id-1' }] }, { fields: { '*': 'id-1', skyflow_id: 'id-1', card_number: 'tok-1', primary_card: { cvv: 'tok-v' } } }],
+    }, true, [records[0]]);
+    expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+    // the vault response itself is not modified
+    expect(vaultTokens).toHaveProperty('*', 'id-1');
+  });
+
+  test('more entries than records: the extra entries are ignored', () => {
+    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: {} }] }, { records: [{ skyflow_id: 'extra', tokens: {} }] }] };
+    expect(constructInsertRecordResponse(response, true, [records[0]]).records).toHaveLength(1);
   });
 
   test('customer-facing output identical to before, tokens=true (old POST+GET response vs new POST response)', () => {
@@ -744,6 +771,19 @@ describe('insertDataInCollect', () => {
         { error: { code: 500, description: 'insert failed' } },
       ],
     });
+  });
+});
+
+describe('insertDataInCollect with a bad 200 response', () => {
+  test.each([
+    ['empty records', { responses: [{ records: [] }] }],
+    ['tokens null', { responses: [{ records: [{ skyflow_id: 'sky123', tokens: null }] }] }],
+    ['HTML body', '<html>oops</html>'],
+  ])('%s: resolves with an errors entry (as the previous version did), not a record', async (_label, body) => {
+    const client = { config: { vaultID: 'vault123', vaultURL: 'https://vaulturl.com' }, request: jest.fn().mockResolvedValue(body) };
+    const finalInsertRecords = { records: [{ table: 'table1', fields: { cvv: '122' } }] };
+    const result = await insertDataInCollect(finalInsertRecords.records, client, { tokens: true }, finalInsertRecords, 'auth-token');
+    expect(result).toStrictEqual({ errors: [{ error: { code: undefined, description: undefined, type: undefined } }] });
   });
 });
 

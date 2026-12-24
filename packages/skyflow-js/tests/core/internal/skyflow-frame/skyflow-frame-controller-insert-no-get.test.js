@@ -150,6 +150,27 @@ describe('plain-JS insert: batch insert without the follow-up GET op', () => {
     expect(singleBatch(requests).map((op) => op.upsert)).toStrictEqual(['', '', 'email']);
   });
 
+  test.each([
+    ['empty records', { responses: [{ records: [] }, { records: [] }, { records: [] }] }],
+    ['tokens null', { responses: tokenizedResponse.responses.map((r) => ({ records: [{ skyflow_id: r.records[0].skyflow_id, tokens: null }] })) }],
+    ['HTML body', '<html>gateway</html>'],
+  ])('bad 200 (%s): rejected, not reported as success', async (_label, body) => {
+    const clientReq = jest.fn(() => Promise.resolve(body));
+    const { result } = await runInsert({ tokens: true }, clientReq);
+    expect(result.records).toBeUndefined();
+    expect(result.error).toBeInstanceOf(TypeError);
+  });
+
+  test('tokens: {} from the vault (no tokenized column): success with skyflow_id in fields', async () => {
+    const clientReq = jest.fn(() => Promise.resolve({
+      responses: tokenizedResponse.responses.map((r) => ({ records: [{ skyflow_id: r.records[0].skyflow_id, tokens: {} }] })),
+    }));
+    const { result } = await runInsert({ tokens: true }, clientReq);
+    expect(result.records.map((r) => r.fields)).toStrictEqual([
+      { skyflow_id: 'id-1' }, { skyflow_id: 'id-2' }, { skyflow_id: 'id-3' },
+    ]);
+  });
+
   test('vault error: passed back as { error: { code, description } }, no retry or GET', async () => {
     const clientReq = jest.fn(() => Promise.reject({
       error: { code: 400, description: 'Insert failed. Column no_such_column is invalid.', type: 'BAD_REQUEST' },

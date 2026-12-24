@@ -173,6 +173,8 @@ const options = {
 skyflowClient.insert(records, options);
 ```
 
+**Note:** When an upsert updates an existing row, the response contains tokens only for the columns you sent. If you need tokens for other columns of that row, send all the columns you need in the upsert, or fetch the tokens from your backend with a service account that has the required permissions.
+
 An [example](https://github.com/skyflowapi/skyflow-js/blob/main/packages/skyflow-js/samples/using-script-tag/pure-js.html) of an insert call: 
 ```javascript
 skyflowClient.insert({
@@ -594,7 +596,7 @@ When the form is ready to be submitted, call the `collect(options?)` method on t
 
 - `tokens`: indicates whether tokens for the collected data should be returned or not. Defaults to 'true'
 - `additionalFields`: Non-PCI elements data to be inserted into the vault which should be in the `records` object format as described in the above [Insert data into vault](#insert-data-into-the-vault) section.
--  `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table.
+-  `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table. When an upsert updates an existing row, the response contains tokens only for the columns you sent. If you need tokens for other columns of that row, send all the columns you need in the upsert, or fetch the tokens from your backend with a service account that has the required permissions.
 
 ```javascript
 const options = {
@@ -957,7 +959,7 @@ element.unmount();
 When the form is ready to submit, call the `collect(options?)` method on the container object. The `options` parameter takes a object of optional parameters as shown below:
 - `tokens`: indicates whether tokens for the collected data should be returned or not. Defaults to 'true'
 - `additionalFields`: Non-PCI elements data to update or insert into the vault which should be in the records object format.
-- `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table.
+- `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table. When an upsert updates an existing row, the response contains tokens only for the columns you sent. If you need tokens for other columns of that row, send all the columns you need in the upsert, or fetch the tokens from your backend with a service account that has the required permissions.
 
 ```javascript
 const options = {

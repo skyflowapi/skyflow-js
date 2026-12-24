@@ -162,6 +162,17 @@ describe('element collect: batch insert without the follow-up GET op', () => {
     });
   });
 
+  test.each([
+    ['empty records', { responses: [{ records: [] }] }],
+    ['tokens null', { responses: [{ records: [{ skyflow_id: 'id-1', tokens: null }] }] }],
+    ['HTML body', '<html>gateway</html>'],
+  ])('bad 200 (%s): collect is rejected, not reported as success', async (_label, body) => {
+    const clientReq = jest.fn(() => Promise.resolve(body));
+    const { response } = await runCollect({ frameA: element('card_number', 'cards') }, { tokens: true }, clientReq);
+    expect(response.records).toBeUndefined();
+    expect(response.error).toBeDefined();
+  });
+
   test('insert plus skyflowID update: batch POST for the insert, PUT for the update, no GET', async () => {
     const clientReq = jest.fn((arg) => Promise.resolve(arg.requestMethod === 'PUT'
       ? { skyflow_id: 'id-existing', tokens: { cardholder_name: 'tok-name' } }

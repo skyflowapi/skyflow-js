@@ -57,29 +57,35 @@ export const constructInsertRecordRequest = (
 // The vault returns one responses[] entry per POST op, in request order, so
 // record i is read from responses[i].records[0]. With tokenization that entry
 // carries `tokens` (possibly nested), which are returned under `fields` next to
-// `skyflow_id`, as the GET result used to be. A missing or malformed entry does
-// not throw: that record comes back with its table only, without fields.
+// `skyflow_id`, as the GET result used to be.
 export const constructInsertRecordResponse = (
   responseBody: any,
   tokens: boolean,
   records: IInsertRecord[],
 ): InsertResponse => {
-  const responses = Array.isArray(responseBody?.responses) ? responseBody.responses : [];
+  const inputRecords = records || [];
+  const responses = responseBody?.responses;
+  if (!Array.isArray(responses)) {
+    throw new TypeError("Invalid insert response: no 'responses' array");
+  }
   // Cast keeps the public InsertResponse type untouched: as before, the
   // tokens=false shape ({ table, skyflow_id }) has no `fields`.
   return {
-    records: (records || []).map((inputRecord, index): any => {
+    records: inputRecords.map((inputRecord, index): any => {
       const record = responses[index]?.records?.[0];
       if (!record) {
-        return { table: inputRecord.table };
+        throw new TypeError(`Invalid insert response: no record for index ${index}`);
       }
       if (tokens) {
-        const recordTokens = record.tokens && typeof record.tokens === 'object' ? record.tokens : {};
+        const recordTokens = record.tokens;
+        if (recordTokens === null || recordTokens === undefined) {
+          throw new TypeError(`Invalid insert response: no tokens for record ${index}`);
+        }
         return {
           table: inputRecord.table,
           fields: {
             skyflow_id: record.skyflow_id,
-            ...recordTokens,
+            ...omit(recordTokens, '*'),
           },
         };
       }
