@@ -626,10 +626,10 @@ describe('constructInsertRecordResponse (tokens on the POST op)', () => {
     ['tokens false: tokens null is ignored', false, { responses: [{ records: [{ skyflow_id: 'id-1', tokens: null }] }] }, { responses: [{ records: [{ skyflow_id: 'id-1' }] }] }],
   ];
   const outcome = (fn) => {
-    try { return { resolved: fn() }; } catch (e) { return { rejected: e.constructor.name }; }
+    try { return { resolved: fn() }; } catch (e) { return { rejected: e.constructor.name, message: e.message }; }
   };
 
-  test.each(BAD_200)('bad 200 (%s, tokens=%s): same outcome as the previous version', (_name, tokens, newBody, oldBody) => {
+  test.each(BAD_200)('bad 200 (%s, tokens=%s): same outcome and error message as the previous version', (_name, tokens, newBody, oldBody) => {
     const clone = (b) => JSON.parse(JSON.stringify(b));
     const before = outcome(() => legacyConstructInsertRecordResponse(clone(oldBody), tokens, [records[0]]));
     const after = outcome(() => constructInsertRecordResponse(clone(newBody), tokens, [records[0]]));
@@ -666,9 +666,10 @@ describe('constructInsertRecordResponse (tokens on the POST op)', () => {
     expect(vaultTokens).toHaveProperty('*', 'id-1');
   });
 
-  test('more entries than records: the extra entries are ignored', () => {
-    const response = { responses: [{ records: [{ skyflow_id: 'id-1', tokens: {} }] }, { records: [{ skyflow_id: 'extra', tokens: {} }] }] };
-    expect(constructInsertRecordResponse(response, true, [records[0]]).records).toHaveLength(1);
+  test('more entries than records: fails the same way as the previous version', () => {
+    const response = { responses: [{ records: [{ skyflow_id: 'id-1' }] }, { records: [{ skyflow_id: 'extra' }] }] };
+    expect(outcome(() => constructInsertRecordResponse(JSON.parse(JSON.stringify(response)), false, [records[0]])))
+      .toStrictEqual(outcome(() => legacyConstructInsertRecordResponse(JSON.parse(JSON.stringify(response)), false, [records[0]])));
   });
 
   test('upsert onto a saved card sending card_number + name: only those tokens come back, no expiry', () => {

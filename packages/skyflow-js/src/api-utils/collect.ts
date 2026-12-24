@@ -53,38 +53,26 @@ export const constructInsertRecordResponse = (
   responseBody: any,
   tokens: boolean,
   records: IInsertRecord[],
-): InsertResponse => {
-  const inputRecords = records || [];
-  const responses = responseBody?.responses;
-  if (!Array.isArray(responses)) {
-    throw new TypeError("Invalid insert response: no 'responses' array");
-  }
-  return {
-    records: inputRecords.map((inputRecord, index): any => {
-      const record = responses[index]?.records?.[0];
-      if (!record) {
-        throw new TypeError(`Invalid insert response: no record for index ${index}`);
-      }
-      if (tokens) {
-        const recordTokens = record.tokens;
-        if (recordTokens === null || recordTokens === undefined) {
-          throw new TypeError(`Invalid insert response: no tokens for record ${index}`);
-        }
-        return {
-          table: inputRecord.table,
-          fields: {
-            skyflow_id: record.skyflow_id,
-            ...omit(recordTokens, '*'),
-          },
-        };
-      }
+): InsertResponse => ({
+  records: responseBody.responses.map((res, index): any => {
+    const skyflowId = res.records[0].skyflow_id;
+    if (tokens) {
+      const recordTokens = res.records[0].tokens;
+      const fields = { skyflow_id: skyflowId };
+      Object.keys(recordTokens).forEach((key) => {
+        if (key !== '*') fields[key] = recordTokens[key];
+      });
       return {
-        table: inputRecord.table,
-        skyflow_id: record.skyflow_id,
+        table: records[index].table,
+        fields,
       };
-    }),
-  };
-};
+    }
+    return {
+      table: records[index].table,
+      skyflow_id: skyflowId,
+    };
+  }),
+});
 
 export const constructUpdateRecordRequest = (
   updateData: IUpdateRequest,
