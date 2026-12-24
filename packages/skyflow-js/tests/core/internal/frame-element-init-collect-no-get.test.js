@@ -1,11 +1,6 @@
 /*
 Copyright (c) 2026 Skyflow, Inc.
 */
-// Composable collect request contract, through the real FrameElementInit
-// dispatchCollectRequest (only the network client is mocked): one batch POST whose
-// ops are all POST, with `tokenization: true` when tokens are requested (no key
-// otherwise), no follow-up GET op, tokens read from the POST response, and the
-// skyflowID update sent as a PUT.
 jest.mock('@core/client', () => {
   const mockClientRequest = jest.fn();
   class Client {

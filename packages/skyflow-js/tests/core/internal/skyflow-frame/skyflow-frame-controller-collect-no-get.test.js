@@ -1,10 +1,6 @@
 /*
 Copyright (c) 2026 Skyflow, Inc.
 */
-// Element collect (container.collect) request contract: one batch call whose ops
-// are all POST, with `tokenization: true` when tokens are requested (no key
-// otherwise), no follow-up GET op, and the tokens read from the POST response. Kept in its own file so no timers left by
-// other suites fire while these tests wait for the collect callback.
 import bus from 'framebus';
 import { ELEMENT_EVENTS_TO_IFRAME } from '@core/constants';
 import clientModule from '@core/client';
@@ -62,8 +58,6 @@ describe('element collect: batch insert without the follow-up GET op', () => {
     jest.restoreAllMocks();
   });
 
-  // Mounts the given elements, fires one COLLECT and resolves with
-  // { requests, response } once the collect callback has been called.
   const runCollect = (frames, collectOptions, clientReq) => new Promise((resolve) => {
     windowSpy.mockImplementation(() => ({
       frames: Object.fromEntries(Object.entries(frames).map(([frameId, value]) => [

@@ -34,11 +34,6 @@ export const getUpsertColumn = (tableName: string, options:Array<IUpsertOptions>
 
   return uniqueColumn;
 };
-// One POST op per record. When tokens are requested the op carries
-// `tokenization: true`, so the POST itself returns the tokens and no follow-up
-// GET op is needed. When they are not, the op is unchanged (no `tokenization`
-// key). "Tokens requested" keeps the previous rule: a truthy `tokens`, or null
-// options; omitted options default to `{ tokens: true }`.
 export const constructInsertRecordRequest = (
   records: IInsertRecordInput,
   options: Record<string, any> = { tokens: true },
@@ -54,10 +49,6 @@ export const constructInsertRecordRequest = (
   }));
 };
 
-// The vault returns one responses[] entry per POST op, in request order, so
-// record i is read from responses[i].records[0]. With tokenization that entry
-// carries `tokens` (possibly nested), which are returned under `fields` next to
-// `skyflow_id`, as the GET result used to be.
 export const constructInsertRecordResponse = (
   responseBody: any,
   tokens: boolean,
@@ -68,8 +59,6 @@ export const constructInsertRecordResponse = (
   if (!Array.isArray(responses)) {
     throw new TypeError("Invalid insert response: no 'responses' array");
   }
-  // Cast keeps the public InsertResponse type untouched: as before, the
-  // tokens=false shape ({ table, skyflow_id }) has no `fields`.
   return {
     records: inputRecords.map((inputRecord, index): any => {
       const record = responses[index]?.records?.[0];

@@ -1,10 +1,6 @@
 /*
 Copyright (c) 2026 Skyflow, Inc.
 */
-// Plain-JS insert (skyflow.insert) request contract, through the frame controller's
-// PUREJS INSERT handler: one batch call whose ops are all POST, with
-// `tokenization: true` when tokens are requested (no key otherwise), no follow-up
-// GET op, and the tokens read from the POST response.
 import bus from 'framebus';
 import { ELEMENT_EVENTS_TO_IFRAME, PUREJS_TYPES } from '@core/constants';
 import clientModule from '@core/client';
@@ -63,8 +59,6 @@ describe('plain-JS insert: batch insert without the follow-up GET op', () => {
     jest.restoreAllMocks();
   });
 
-  // Sends one PUREJS INSERT and resolves with { requests, result } once the
-  // handler has called back (success value or { error }).
   const runInsert = (insertOptions, clientReq) => new Promise((resolve) => {
     jest.spyOn(clientModule, 'fromJSON').mockImplementation(() => ({
       ...clientData.client, request: clientReq,

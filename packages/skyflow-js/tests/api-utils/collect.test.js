@@ -443,9 +443,6 @@ describe('updateRecordsBySkyflowID', () => {
   });
 });
 
-// Copy of the released (POST + GET) request builder and response parser, kept
-// here only to prove the new ones send the same POST ops and give customers the
-// same output.
 const legacyGetUpsertColumn = (tableName, upsert) => {
   let column = '';
   (upsert || []).forEach((o) => { if (o.table === tableName) column = o.column; });
@@ -612,8 +609,6 @@ describe('constructInsertRecordResponse (tokens on the POST op)', () => {
     });
   });
 
-  // Bad 200s: the new parser must give the caller what the previous version gave for
-  // the same bad response in its own POST + GET shape. Each case: [name, tokens, new body, previous body].
   const GET_OK = { fields: { skyflow_id: 'id-1', card_number: 't' } };
   const BAD_200 = [
     ['HTML body', true, '<html>gateway</html>', '<html>gateway</html>'],
@@ -749,7 +744,7 @@ describe('insertDataInCollect', () => {
     const client = buildClient();
     const options = { tokens: true };
     const recordsPayload = { records: [{ table: 'table1', fields: { cvv: '122' } }] };
-    // One POST response per record; tokens come on the POST (no GET op).
+    // Mock response shape expected by constructInsertRecordResponse when tokens=true
     client.request.mockResolvedValue({
       responses: [
         { records: [{ skyflow_id: 'sky123', tokens: { cvv: 'tok-cvv-999' } }] },
