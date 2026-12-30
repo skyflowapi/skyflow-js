@@ -80,6 +80,7 @@ describe('test iframeFormelement', () => {
                     postMessage: jest.fn(),
                 },
                 addEventListener: jest.fn(),
+                location: { origin: 'https://frames.example.com' },
         }));
     });
     afterEach(() => {
@@ -748,7 +749,10 @@ describe('test iframeFormelement', () => {
         cardNumberElement.setValidation([elementRule]);
         cardNumberElement.state.value = "test";
 
-        const callback = onSpy.mock.calls[0][1];
+        // The BLUR listener is pinned to the frame's own origin.
+        expect(targetSpy).toHaveBeenCalledWith('https://frames.example.com');
+        const callback = on.mock.calls
+            .find(([ev]) => ev.startsWith(ELEMENT_EVENTS_TO_CLIENT.BLUR))[1];
         callback({});
         expect(callback).toBeDefined();
         let isValid = cardNumberElement.validator('5555 3412 4444 1115')
@@ -757,7 +761,7 @@ describe('test iframeFormelement', () => {
     });
 
     test('card number custom validation with error',()=>{
-        windowSpy.mockImplementation(()=>({}));
+        windowSpy.mockImplementation(()=>({ location: { origin: 'https://frames.example.com' } }));
         testValue = '5555 3412 4444 '
         const elementRule = {
             type: ValidationRuleType.ELEMENT_VALUE_MATCH_RULE,

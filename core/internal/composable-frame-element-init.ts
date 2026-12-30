@@ -365,12 +365,14 @@ export default abstract class RevealComposableFrameElementInit {
       this.clientMetaData?.clientDomain,
     );
 
-    bus?.on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window?.name, (data, callback) => {
-      callback?.({
-        height: this.rootDiv?.scrollHeight ?? 0,
-        name: window?.name,
+    bus
+      ?.target(this.clientMetaData?.clientDomain)
+      .on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window?.name, (data, callback) => {
+        callback?.({
+          height: this.rootDiv?.scrollHeight ?? 0,
+          name: window?.name,
+        });
       });
-    });
 
     window?.parent?.postMessage(
       {
@@ -384,7 +386,8 @@ export default abstract class RevealComposableFrameElementInit {
     );
 
     window?.addEventListener('message', (event) => {
-      if (event?.data?.name === ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window?.name) {
+      if (event?.origin === this.clientMetaData?.clientDomain
+        && event?.data?.name === ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window?.name) {
         window?.parent?.postMessage(
           {
             type: ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK + window?.name,

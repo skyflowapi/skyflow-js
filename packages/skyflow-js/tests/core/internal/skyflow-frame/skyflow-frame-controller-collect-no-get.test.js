@@ -72,7 +72,7 @@ describe('element collect: batch insert without the follow-up GET op', () => {
     const readyEvent = emitSpy.mock.calls[1][0];
     expect(readyEvent).toBe(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY);
     emitSpy.mock.calls[1][2](clientData);
-    const onCollect = on.mock.calls[1][1];
+    const onCollect = on.mock.calls[2][1];
 
     onCollect({
       containerId: 'containerId',

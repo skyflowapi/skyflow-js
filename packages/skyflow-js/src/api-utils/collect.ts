@@ -176,7 +176,7 @@ export const updateRecordsBySkyflowID = async (
 ) => new Promise((rootResolve, rootReject) => {
   let updateResponseSet: Promise<any>[];
   const clientId = client.toJSON()?.metaData?.uuid || '';
-  getAccessToken(clientId).then((authToken) => {
+  getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
     updateResponseSet = skyflowIdRecords.updateRecords.map(
       (skyflowIdRecord: IInsertRecord) => new Promise((resolve, reject) => {
         updateRecordsInVault(skyflowIdRecord, client, authToken as string, options)

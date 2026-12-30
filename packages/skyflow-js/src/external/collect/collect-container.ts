@@ -82,7 +82,7 @@ CollectElementInput, CollectElementOptions
             element.isValidElement();
           });
           bus
-            // .target(properties.IFRAME_SECURE_ORIGIN)
+            .target(getIframeOrigin(this.metaData))
             .emit(
               ELEMENT_EVENTS_TO_IFRAME.COLLECT_CALL_REQUESTS + this.metaData.uuid,
               {
@@ -133,7 +133,7 @@ CollectElementInput, CollectElementOptions
               element.isValidElement();
             });
             bus
-              // .target(properties.IFRAME_SECURE_ORIGIN)
+              .target(getIframeOrigin(this.metaData))
               .emit(
                 ELEMENT_EVENTS_TO_IFRAME.COLLECT_CALL_REQUESTS + this.metaData.uuid,
                 {

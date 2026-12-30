@@ -158,7 +158,8 @@ class ComposableRevealInternalElement
           this.sendRenderFileCall(recordData, altText, renderOptions, resolve, reject);
         } else {
           window.addEventListener('message', (event) => {
-            if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
+            if (event.origin === getIframeOrigin(this.metaData)
+              && event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
                     + recordData?.name) {
               this.markMounted();
               this.sendRenderFileCall(recordData, altText, renderOptions, resolve, reject);

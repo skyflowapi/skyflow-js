@@ -193,19 +193,21 @@ export default class IFrameFormElement extends EventEmitter {
       : formatFrameNameToId(elementName);
     // listen to on blur or main element
 
-    bus.on(ELEMENT_EVENTS_TO_CLIENT.BLUR + iframeName, () => {
-      let { value } = this.state;
-      if (value && this.fieldType === BaseElementType.CARD_NUMBER) {
-        value = value.replace(/[\s-]/g, '');
-      }
-      // Validate the match and update the state accordingly
-      const isValid = this.isMatchEqual(index, value, validation);
-      this.state.isValid = isValid;
-      this.setValue(this.state.value, isValid, true);
-      if (!this.state.isFocused) {
-        this.onFocusChange(false);
-      }
-    });
+    bus
+      .target(window.location.origin)
+      .on(ELEMENT_EVENTS_TO_CLIENT.BLUR + iframeName, () => {
+        let { value } = this.state;
+        if (value && this.fieldType === BaseElementType.CARD_NUMBER) {
+          value = value.replace(/[\s-]/g, '');
+        }
+        // Validate the match and update the state accordingly
+        const isValid = this.isMatchEqual(index, value, validation);
+        this.state.isValid = isValid;
+        this.setValue(this.state.value, isValid, true);
+        if (!this.state.isFocused) {
+          this.onFocusChange(false);
+        }
+      });
   }
 
   listenForMatchRule(): void {
@@ -220,13 +222,15 @@ export default class IFrameFormElement extends EventEmitter {
 
   onFocusChange = (focus: boolean) => {
     this.changeFocus(focus);
-    bus.emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
-      name: this.iFrameName,
-      event: focus
-        ? ELEMENT_EVENTS_TO_CLIENT.FOCUS
-        : ELEMENT_EVENTS_TO_CLIENT.BLUR,
-      value: { ...this.getStatus() },
-    });
+    bus
+      .target(this.metaData.clientDomain)
+      .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
+        name: this.iFrameName,
+        event: focus
+          ? ELEMENT_EVENTS_TO_CLIENT.FOCUS
+          : ELEMENT_EVENTS_TO_CLIENT.BLUR,
+        value: { ...this.getStatus() },
+      });
     if (this.containerType === ContainerType.COMPOSABLE) {
       if (this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
            || this.fieldType === ELEMENTS.FILE_INPUT.name) {
@@ -258,7 +262,9 @@ export default class IFrameFormElement extends EventEmitter {
       }
     }
     if (!focus) {
-      bus.emit(ELEMENT_EVENTS_TO_CLIENT.BLUR + this.iFrameName);
+      bus
+        .target(window.location.origin)
+        .emit(ELEMENT_EVENTS_TO_CLIENT.BLUR + this.iFrameName);
       this._emit(ELEMENT_EVENTS_TO_CLIENT.BLUR, {
         ...this.getStatus(),
         value: this.state.value,
@@ -718,11 +724,13 @@ export default class IFrameFormElement extends EventEmitter {
                 || this.fieldType === ELEMENTS.EXPIRATION_DATE.name
               )
             ) {
-              bus.emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
-                name: this.iFrameName,
-                event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
-                value: this.getStatus(),
-              });
+              bus
+                .target(this.metaData.clientDomain)
+                .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
+                  name: this.iFrameName,
+                  event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
+                  value: this.getStatus(),
+                });
               if (this.containerType === ContainerType.COMPOSABLE) {
                 if (this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
            || this.fieldType === ELEMENTS.FILE_INPUT.name) {
@@ -761,18 +769,6 @@ export default class IFrameFormElement extends EventEmitter {
           }
         }
       });
-
-    // for connection
-    // bus
-    //   .target(properties.IFRAME_SECURE_ORIGIN)
-    //   .on(ELEMENT_EVENTS_TO_IFRAME.SET_VALUE + this.iFrameName, (data:any) => {
-    //     if (data.name === this.iFrameName) {
-    //       if (data.options.value !== undefined) {
-    //         // for setting value
-    //         this.setValue(<string | undefined>data.options.value);
-    //       }
-    //     }
-    //   });
 
     bus.target(this.metaData.clientDomain)
       .on(ELEMENT_EVENTS_TO_IFRAME.COLLECT_ELEMENT_SET_ERROR_OVERRIDE + this.iFrameName, (data) => {
@@ -826,11 +822,13 @@ export default class IFrameFormElement extends EventEmitter {
 
   sendChangeStatus = (inputEvent: boolean = false) => {
     if (this.state.isFocused) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
-        name: this.iFrameName,
-        event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
-        value: this.getStatus(),
-      });
+      bus
+        .target(this.metaData.clientDomain)
+        .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
+          name: this.iFrameName,
+          event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
+          value: this.getStatus(),
+        });
       if (this.containerType === ContainerType.COMPOSABLE) {
         if (this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
            || this.fieldType === ELEMENTS.FILE_INPUT.name) {
@@ -865,11 +863,13 @@ export default class IFrameFormElement extends EventEmitter {
         || this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
       )
     ) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
-        name: this.iFrameName,
-        event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
-        value: this.getStatus(),
-      });
+      bus
+        .target(this.metaData.clientDomain)
+        .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
+          name: this.iFrameName,
+          event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
+          value: this.getStatus(),
+        });
       if (this.containerType === ContainerType.COMPOSABLE) {
         if (this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
            || this.fieldType === ELEMENTS.FILE_INPUT.name) {
@@ -897,11 +897,13 @@ export default class IFrameFormElement extends EventEmitter {
         }
       }
     } else if (!this.state.isEmpty) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
-        name: this.iFrameName,
-        event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
-        value: this.getStatus(),
-      });
+      bus
+        .target(this.metaData.clientDomain)
+        .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameName, {
+          name: this.iFrameName,
+          event: ELEMENT_EVENTS_TO_CLIENT.CHANGE,
+          value: this.getStatus(),
+        });
       if (this.containerType === ContainerType.COMPOSABLE) {
         if (this.fieldType === ELEMENTS.MULTI_FILE_INPUT.name
            || this.fieldType === ELEMENTS.FILE_INPUT.name) {

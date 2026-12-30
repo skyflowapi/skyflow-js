@@ -107,7 +107,7 @@ class SkyflowFrameController
     const client = this.client;
     const sendRequest = (): Promise<CollectResponse> => new Promise((rootResolve, rootReject) => {
       const clientId = client.toJSON()?.metaData?.uuid || '';
-      getAccessToken(clientId).then((authToken) => {
+      getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
         const requests: Promise<any>[] = [];
         if (finalInsertRecords.records.length !== 0) {
           requests.push(insertDataInCollectFlowDB(

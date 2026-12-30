@@ -135,7 +135,8 @@ abstract class CoreComposableRevealContainer<
 
   protected registerReadyListener(): void {
     window.addEventListener('message', (event) => {
-      if (event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
+      if (event.origin === getIframeOrigin(this.metaData)
+        && event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
                   + this.containerId) {
         this.isComposableFrameReady = true;
       }

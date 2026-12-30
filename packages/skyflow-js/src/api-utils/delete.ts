@@ -49,7 +49,7 @@ export const deleteData = async (
   const clientId = client.toJSON()?.metaData?.uuid || '';
 
   return new Promise((rootResolve, rootReject) => {
-    getAccessToken(clientId)
+    getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain)
       .then((authToken) => {
         const vaultResponseSet: Promise<any>[] = records.records.map(
           (record) => new Promise((resolve) => {

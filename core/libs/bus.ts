@@ -1,7 +1,11 @@
 /*
 Copyright (c) 2022 Skyflow, Inc.
 */
-// todo: implement bus to save event id/functions and on kill remove those events(turn off)
+// Origin-pinned framebus wrapper that tracks its listeners so they can be torn
+// down. Every message goes through `bus.target(origin)`: emits are posted only
+// to windows of that origin, and listeners only fire for messages from it.
+// An un-targeted framebus call uses origin "*", which broadcasts to (and
+// accepts messages from) every frame on the page.
 
 import bus from 'framebus';
 import {
@@ -9,30 +13,45 @@ import {
   FramebusReplyHandler,
 } from 'framebus/dist/lib/types';
 
+type Listener = {
+  eventName: string;
+  callback: FramebusOnHandler;
+  origin: string;
+};
+
 class Bus {
-  listeners: any[];
+  listeners: Listener[];
 
   isDestroyed: boolean;
 
-  constructor() {
+  readonly origin: string;
+
+  // `origin` is the default target and expected sender for this bus. A single
+  // call can pass a different origin, such as the page's own origin for an
+  // event the page sends to itself.
+  constructor(origin: string) {
     this.listeners = [];
     this.isDestroyed = false;
+    this.origin = origin;
   }
 
-  on(eventName: string, callback: FramebusOnHandler) {
-    bus.on(eventName, callback);
+  on(eventName: string, callback: FramebusOnHandler, origin: string = this.origin) {
+    bus.target(origin).on(eventName, callback);
 
     this.listeners.push({
       eventName,
       callback,
+      origin,
     });
   }
 
-  off(eventName: string, callback: FramebusOnHandler) {
-    bus.off(eventName, callback);
+  off(eventName: string, callback: FramebusOnHandler, origin: string = this.origin) {
+    bus.target(origin).off(eventName, callback);
 
     const indexOfListener = this.listeners.findIndex(
-      (obj) => obj.eventName === eventName,
+      (obj) => obj.eventName === eventName
+        && obj.callback === callback
+        && obj.origin === origin,
     );
 
     if (indexOfListener !== -1) {
@@ -40,13 +59,13 @@ class Bus {
     }
   }
 
-  // eslint-disable-next-line class-methods-use-this
   emit(
     eventName: string,
     data: Record<string, unknown> | undefined,
     callback: FramebusReplyHandler | undefined = undefined,
+    origin: string = this.origin,
   ) {
-    bus.emit(eventName, data, callback);
+    bus.target(origin).emit(eventName, data, callback);
   }
 
   hasListener(eventName: string): boolean {
@@ -59,7 +78,7 @@ class Bus {
 
   teardown() {
     this.listeners.forEach((listener) => {
-      bus.off(listener.eventName, listener.handler);
+      bus.target(listener.origin).off(listener.eventName, listener.callback);
     });
 
     this.listeners = [];

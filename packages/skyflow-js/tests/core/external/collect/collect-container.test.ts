@@ -135,7 +135,8 @@ describe("Collect container", () => {
   beforeEach(() => {
     emitSpy = jest.spyOn(bus, "emit");
     targetSpy = jest.spyOn(bus, "target");
-    onSpy = jest.spyOn(bus, "on");
+    // Element Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    onSpy = on;
     targetSpy.mockReturnValue({
       on,
       off: jest.fn(),
@@ -300,7 +301,8 @@ describe("iframe cleanup logic", () => {
   beforeEach(() => {
     emitSpy = jest.spyOn(bus, "emit");
     targetSpy = jest.spyOn(bus, "target");
-    onSpy = jest.spyOn(bus, "on");
+    // Element Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    onSpy = on;
     targetSpy.mockReturnValue({
       on,
       off: jest.fn(),

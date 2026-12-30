@@ -96,9 +96,11 @@ class RevealElement<TInput> extends SkyflowElement {
     this.#domSelecter = '';
     this.#isFrameReady = false;
     this.#readyToMount = true;
-    bus.on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.iframe.name, (data) => {
-      this.iframe.setIframeHeight(data.height);
-    });
+    bus
+      .target(getIframeOrigin(this.metaData))
+      .on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.iframe.name, (data) => {
+        this.iframe.setIframeHeight(data.height);
+      });
     this.#eventEmitter.on(`${CUSTOM_ERROR_MESSAGES}:${this.containerId}`, (data) => {
       if (data?.errorMessages) {
         this.customerErrorMessages = data.errorMessages as Record<ErrorType, string>;
@@ -119,7 +121,7 @@ class RevealElement<TInput> extends SkyflowElement {
       this.metaData?.clientJSON?.config?.options?.trackMetrics
       && this.metaData.clientJSON.config?.options?.trackingKey
     ) {
-      pushElementEventWithTimeout(this.#elementId);
+      pushElementEventWithTimeout(this.#elementId, getIframeOrigin(this.metaData));
     }
 
     this.#readyToMount = true;
@@ -137,8 +139,9 @@ class RevealElement<TInput> extends SkyflowElement {
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           if (this.recordData.skyflowID) {
+            // ELEMENT_MOUNTED goes to this page's own reveal container.
             bus
-            // .target(location.origin)
+              .target(window.location.origin)
               .emit(
                 ELEMENT_EVENTS_TO_CONTAINER.ELEMENT_MOUNTED + this.containerId,
                 {
@@ -149,8 +152,9 @@ class RevealElement<TInput> extends SkyflowElement {
             updateMetricObjectValue(this.#elementId, METRIC_TYPES.MOUNT_END_TIME, Date.now());
             updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.MOUNTED);
           } else {
+            // ELEMENT_MOUNTED goes to this page's own reveal container.
             bus
-            // .target(location.origin)
+              .target(window.location.origin)
               .emit(
                 ELEMENT_EVENTS_TO_CONTAINER.ELEMENT_MOUNTED + this.containerId,
                 {
@@ -162,10 +166,12 @@ class RevealElement<TInput> extends SkyflowElement {
             updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.MOUNTED);
           }
           if (Object.prototype.hasOwnProperty.call(this.recordData, 'skyflowID')) {
-            bus.emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.iframe.name,
-              {}, (payload:any) => {
-                this.iframe.setIframeHeight(payload.height);
-              });
+            bus
+              .target(getIframeOrigin(this.metaData))
+              .emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.iframe.name,
+                {}, (payload:any) => {
+                  this.iframe.setIframeHeight(payload.height);
+                });
           }
         });
       updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.READY);
@@ -196,20 +202,24 @@ class RevealElement<TInput> extends SkyflowElement {
 
   setErrorOverride(clientErrorText: string) {
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-        name: this.iframe.name,
-        isTriggerError: true,
-        clientErrorText,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+          name: this.iframe.name,
+          isTriggerError: true,
+          clientErrorText,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-            name: this.iframe.name,
-            isTriggerError: true,
-            clientErrorText,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+              name: this.iframe.name,
+              isTriggerError: true,
+              clientErrorText,
+            });
         });
     }
     this.#isClientSetError = true;
@@ -217,21 +227,25 @@ class RevealElement<TInput> extends SkyflowElement {
 
   setError(clientErrorText:string) {
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-        name: this.iframe.name,
-        isTriggerError: true,
-        clientErrorText,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+          name: this.iframe.name,
+          isTriggerError: true,
+          clientErrorText,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-            name: this.iframe.name,
-            isTriggerError: true,
-            clientErrorText,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+              name: this.iframe.name,
+              isTriggerError: true,
+              clientErrorText,
+            });
         });
     }
     this.#isClientSetError = true;
@@ -239,19 +253,23 @@ class RevealElement<TInput> extends SkyflowElement {
 
   resetError() {
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-        name: this.iframe.name,
-        isTriggerError: false,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+          name: this.iframe.name,
+          isTriggerError: false,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
-            name: this.iframe.name,
-            isTriggerError: false,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
+              name: this.iframe.name,
+              isTriggerError: false,
+            });
         });
     }
     this.#isClientSetError = false;
@@ -259,42 +277,50 @@ class RevealElement<TInput> extends SkyflowElement {
 
   setAltText(altText:string) {
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-        name: this.iframe.name,
-        updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
-        updatedValue: altText,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+          name: this.iframe.name,
+          updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
+          updatedValue: altText,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-            name: this.iframe.name,
-            updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
-            updatedValue: altText,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+              name: this.iframe.name,
+              updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
+              updatedValue: altText,
+            });
         });
     }
   }
 
   clearAltText() {
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-        name: this.iframe.name,
-        updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
-        updatedValue: null,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+          name: this.iframe.name,
+          updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
+          updatedValue: null,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-            name: this.iframe.name,
-            updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
-            updatedValue: null,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+              name: this.iframe.name,
+              updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ALT_TEXT,
+              updatedValue: null,
+            });
         });
     }
   }
@@ -305,21 +331,25 @@ class RevealElement<TInput> extends SkyflowElement {
       token,
     };
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-        name: this.iframe.name,
-        updateType: REVEAL_ELEMENT_OPTIONS_TYPES.TOKEN,
-        updatedValue: token,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+          name: this.iframe.name,
+          updateType: REVEAL_ELEMENT_OPTIONS_TYPES.TOKEN,
+          updatedValue: token,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-            name: this.iframe.name,
-            updateType: REVEAL_ELEMENT_OPTIONS_TYPES.TOKEN,
-            updatedValue: token,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+              name: this.iframe.name,
+              updateType: REVEAL_ELEMENT_OPTIONS_TYPES.TOKEN,
+              updatedValue: token,
+            });
         });
     }
   }
@@ -340,21 +370,25 @@ class RevealElement<TInput> extends SkyflowElement {
     };
 
     if (this.#isMounted) {
-      bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-        name: this.iframe.name,
-        updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ELEMENT_PROPS,
-        updatedValue: options,
-      });
+      bus
+        .target(getIframeOrigin(this.metaData))
+        .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+          name: this.iframe.name,
+          updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ELEMENT_PROPS,
+          updatedValue: options,
+        });
     } else {
       bus
         .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
-          bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
-            name: this.iframe.name,
-            updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ELEMENT_PROPS,
-            updatedValue: options,
-          });
+          bus
+            .target(getIframeOrigin(this.metaData))
+            .emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
+              name: this.iframe.name,
+              updateType: REVEAL_ELEMENT_OPTIONS_TYPES.ELEMENT_PROPS,
+              updatedValue: options,
+            });
         });
     }
   }

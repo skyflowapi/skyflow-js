@@ -445,9 +445,11 @@ export default abstract class FrameElementInit {
       this.#domForm.append(rootDiv);
       document.body.append(this.#domForm);
     }
-    bus.on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window.name, (data, callback) => {
-      callback({ height: rootDiv.scrollHeight, name: window.name });
-    });
+    bus
+      .target(this.clientMetaData.clientDomain)
+      .on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window.name, (data, callback) => {
+        callback({ height: rootDiv.scrollHeight, name: window.name });
+      });
     window.parent.postMessage(
       {
         type: ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK + window.name,
@@ -456,7 +458,8 @@ export default abstract class FrameElementInit {
       this.clientMetaData.clientDomain,
     );
     window.addEventListener('message', (event) => {
-      if (event?.data?.name === ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window.name) {
+      if (event?.origin === this.clientMetaData.clientDomain
+        && event?.data?.name === ELEMENT_EVENTS_TO_CLIENT.HEIGHT + window.name) {
         window.parent.postMessage(
           {
             type: ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK + window.name,

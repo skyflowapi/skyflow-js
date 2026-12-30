@@ -143,7 +143,8 @@ describe('collect element', () => {
   });
 
   it('constructor',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id,
       {
@@ -204,7 +205,8 @@ describe('collect element', () => {
   });
 
   it('constructor with element mounted',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id,
       {
@@ -254,7 +256,8 @@ describe('collect element', () => {
 
 
   it('constructor with element mounted for different element',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id,
       {
@@ -302,7 +305,8 @@ describe('collect element', () => {
   });
 
   it('constructor with composable ',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
     
     const element = new CollectElement(id,
       {
@@ -354,7 +358,8 @@ describe('collect element', () => {
   });
 
   it('constructor with composable mounted',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
     
     const element = new CollectElement(
       id,
@@ -445,7 +450,8 @@ describe('collect element', () => {
   });
 
   it('mount after container mount, valid dom element ', () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id, {
       elementName,
@@ -480,7 +486,8 @@ describe('collect element', () => {
   });
 
   it('mount composable, valid dom element ', () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id, {
       elementName,
@@ -516,7 +523,8 @@ describe('collect element', () => {
 
 
   it('mount before conatiner mount, valid dom element ', () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id, {
       elementName,
@@ -552,7 +560,8 @@ describe('collect element', () => {
   });
 
   it('mount before conatiner mount, valid dom element  isMounted false ', () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
 
     const element = new CollectElement(id, {
       elementName,
@@ -598,7 +607,8 @@ describe('collect element', () => {
   });
 
   it('updates element properties when element is mounted',  () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
     const element = new CollectElement(id,
       { elementName, rows },
       {},
@@ -649,7 +659,8 @@ describe('collect element', () => {
   });
 
   it('update element group', () => {
-    const onSpy = jest.spyOn(bus, 'on');
+    // Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    const onSpy = on;
     const element = new CollectElement(id,
       { elementName, rows },
       {},

@@ -241,21 +241,15 @@ abstract class CoreComposableCollectContainer<
   // constructor, so it is a prototype method (available during super()).
   protected registerReadyListener(): void {
     this.updateListeners();
+    // Only this instance's frames may signal readiness. Nothing is sent back:
+    // the frame builds its client per request from clientConfig, so a reply here
+    // could only ever go to a forged sender.
     bus
-      // .target(properties.IFRAME_SECURE_ORIGIN)
-      .on(ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CONTAINER + this.containerId, (data, callback) => {
+      .target(getIframeOrigin(this.metaData))
+      .on(ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CONTAINER + this.containerId, () => {
         printLog(parameterizedString(logs.infoLogs.INITIALIZE_COMPOSABLE_CLIENT, CLASS_NAME),
           MessageType.LOG,
           this.context.logLevel);
-        // The controller-frame emit no longer passes a reply callback (the frame
-        // builds its client per-request from clientConfig), so guard before calling
-        // it — otherwise `callback(...)` throws "callback is not a function".
-        if (typeof callback === 'function') {
-          callback({
-            client: this.metaData.clientJSON,
-            context: this.context,
-          });
-        }
         this.isComposableFrameReady = true;
       });
   }

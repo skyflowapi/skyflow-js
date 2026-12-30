@@ -135,7 +135,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -173,7 +173,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -220,7 +220,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -267,7 +267,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -341,7 +341,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element1:FILE_INPUT:ID", "element2:FILE_INPUT:ID"],
@@ -407,7 +407,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -462,7 +462,7 @@ describe("Uploading files to the vault", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: UploadFileDataInput = {
       type: COLLECT_TYPES.FILE_UPLOAD,
       elementIds: ["element:FILE_INPUT:ID"],
@@ -618,7 +618,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -708,7 +708,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -793,7 +793,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -837,7 +837,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -881,7 +881,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -927,7 +927,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -979,7 +979,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1037,7 +1037,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1102,7 +1102,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1203,7 +1203,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1278,7 +1278,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const data: TokenizeDataInput = {
       type: "COLLECT",
       elementIds: [
@@ -1344,7 +1344,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1419,7 +1419,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1502,7 +1502,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1568,7 +1568,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1635,7 +1635,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1702,7 +1702,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1768,7 +1768,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1830,7 +1830,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",
@@ -1892,7 +1892,7 @@ describe("SkyflowFrameController - tokenize function", () => {
     );
     emitCb(clientData);
 
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
 
     const data: TokenizeDataInput = {
       containerId: "containerId",

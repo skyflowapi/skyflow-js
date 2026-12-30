@@ -66,7 +66,7 @@ describe('plain-JS insert: batch insert without the follow-up GET op', () => {
     SkyflowFrameController.init(mockUuid);
     expect(emitSpy.mock.calls[0][0]).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY + mockUuid);
     emitSpy.mock.calls[0][2](clientData);
-    const onPureJs = on.mock.calls[0][1];
+    const onPureJs = on.mock.calls[1][1];
     onPureJs({ type: PUREJS_TYPES.INSERT, records, options: insertOptions }, (result) => resolve({
       requests: clientReq.mock.calls.map(([arg]) => arg),
       result,
