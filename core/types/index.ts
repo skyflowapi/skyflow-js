@@ -729,9 +729,20 @@ export interface ClientMetadata {
 // The two container-typed fields are `any` here because each package narrows
 // them to its own container classes; every package `Metadata` is structurally
 // assignable to this base, so callers keep passing their precise type.
+// Where one Skyflow instance's element frames live: `site` is the frame page
+// URL (iframe `src`) and `origin` is its origin, used as the framebus target and
+// for `event.origin` checks. Resolved once per `Skyflow.init` and carried on the
+// container metadata, so one instance's `customElementsURL` can't change the
+// trusted origin of another instance on the same page.
+export interface IframeTarget {
+  origin: string;
+  site: string;
+}
+
 export interface ICoreMetadata extends ClientMetadata {
   clientJSON: any;
   containerType: ContainerType;
   skyflowContainer: any;
   getSkyflowBearerToken: () => Promise<string>;
+  iframeTarget?: IframeTarget;
 }

@@ -25,7 +25,6 @@ Copyright (c) 2023 Skyflow, Inc.
 import bus from 'framebus';
 import deepClone from '@core/libs/deep-clone';
 import uuid from '@core/libs/uuid';
-import properties from '@core/properties';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import {
@@ -55,6 +54,7 @@ import {
 } from '@core/validators';
 import { printLog, parameterizedString } from '@core/utils/logs-helper';
 import { ElementGroup } from '@core/external/collect/collect-container';
+import { getIframeOrigin } from '@core/helpers';
 
 export interface ComposableElementGroup extends ElementGroup {
   styles: InputStyles;
@@ -316,7 +316,7 @@ abstract class CoreComposableCollectContainer<
         reject(err);
       });
       window.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+        if (event?.origin === getIframeOrigin(this.metaData)) {
           if (event?.data?.type
               === ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CALL_RESPONSE + this.containerId) {
             const data = event.data.data;

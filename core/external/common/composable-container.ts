@@ -26,7 +26,6 @@ import sum from 'lodash/sum';
 import EventEmitter from '@core/event-emitter';
 import uuid from '@core/libs/uuid';
 import iframer, { setAttributes, getIframeSrc, setStyles } from '@core/iframe-libs/iframer';
-import properties from '@core/properties';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import {
@@ -40,6 +39,7 @@ import {
   Context, MessageType, ContainerOptions, ErrorType, ICoreMetadata, ISkyflowElement,
 } from '@core/types';
 import { printLog, parameterizedString } from '@core/utils/logs-helper';
+import { getIframeOrigin, getIframeSite } from '@core/helpers';
 
 abstract class ComposableContainerBase<
   TElement extends ISkyflowElement,
@@ -139,7 +139,7 @@ abstract class ComposableContainerBase<
       referrer: this.clientDomain,
     });
     setAttributes(iframe, {
-      src: getIframeSrc(),
+      src: getIframeSrc(getIframeSite(this.metaData)),
     });
     setStyles(iframe, { ...CONTROLLER_STYLES });
     printLog(parameterizedString(this.getCreateContainerLog(), this.getClassName()),
@@ -232,7 +232,7 @@ abstract class ComposableContainerBase<
         iframe.contentWindow.postMessage({
           name: eventName,
           ...option,
-        }, properties.IFRAME_SECURE_ORIGIN);
+        }, getIframeOrigin(this.metaData));
       }
     } else {
       const iframe = document.getElementById(this.iframeID) as HTMLIFrameElement;
@@ -240,7 +240,7 @@ abstract class ComposableContainerBase<
         iframe.contentWindow.postMessage({
           name: eventName,
           ...option,
-        }, properties.IFRAME_SECURE_ORIGIN);
+        }, getIframeOrigin(this.metaData));
       }
     }
   };

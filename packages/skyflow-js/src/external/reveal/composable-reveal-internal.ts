@@ -11,11 +11,11 @@ import {
   REVEAL_TYPES,
 } from '@core/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import {
   Context, ICoreMetadata, RevealContainerProps,
 } from '@core/types';
 import CoreComposableRevealInternalElement from '@core/external/reveal/composable-reveal-internal';
+import { getIframeOrigin } from '@core/helpers';
 import {
   MessageType, RenderFileResponse, IRenderOptions,
 } from '../../utils/common';
@@ -104,7 +104,7 @@ class ComposableRevealInternalElement
         },
       );
       window?.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+        if (event?.origin === getIframeOrigin(this.metaData)) {
           if (event?.data
             && event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.REVEAL_CALL_RESPONSE
      + recordData.name) {

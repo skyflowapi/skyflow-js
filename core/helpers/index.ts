@@ -6,6 +6,7 @@ Copyright (c) 2022 Skyflow, Inc.
 // each package owns its tokenize()/revealData()).
 import {
   ContainerType, IValidationRule, ValidationRuleType, IRevealElementOptions, ISkyflow,
+  IframeTarget,
 } from '@core/types';
 import SkyflowError from '@core/errors';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
@@ -89,25 +90,38 @@ export function formatVaultURL(vaultURL?: string) {
   return (vaultURL?.trim().slice(-1) === '/') ? vaultURL.slice(0, -1) : vaultURL.trim();
 }
 
-// When a valid `customElementsURL` is supplied, point the iframe secure origin at
-// it (used for self-hosted element frames). Variant-neutral — moved here from
-// each package's Tier-E utils/helpers, where the two definitions were identical,
-// so the shared @core/external/base-skyflow init path can reach it; each package
-// re-binds it locally.
-export function checkAndSetForCustomUrl(config: ISkyflow) {
-  if (
-    config?.options?.customElementsURL
-    && isValidURL(config?.options?.customElementsURL)
-  ) {
-    const urlString = config?.options?.customElementsURL;
-    const url = new URL(urlString);
-    const protocol = url.protocol;
-    const domain = url.hostname;
-    const fullDomain = `${protocol}//${domain}`;
-    properties.IFRAME_SECURE_ORIGIN = fullDomain;
-    properties.IFRAME_SECURE_SITE = config?.options?.customElementsURL;
+// The default frame location, fixed at build time. Never mutated at runtime.
+export const getDefaultIframeTarget = (): IframeTarget => ({
+  origin: properties.IFRAME_SECURE_ORIGIN,
+  site: properties.IFRAME_SECURE_SITE,
+});
+
+// Resolve where this instance's element frames live. A valid (https)
+// `customElementsURL` points them at a self-hosted frame page; otherwise the
+// build-time default is used. Pure: the result is stored on the Skyflow instance,
+// not in shared module state, so a later `init` cannot redirect the frames or
+// the trusted origin of an earlier instance. `url.origin` keeps a non-default
+// port, which a protocol + hostname join would drop.
+export function resolveIframeTarget(config?: ISkyflow): IframeTarget {
+  const customElementsURL = config?.options?.customElementsURL;
+  if (customElementsURL && isValidURL(customElementsURL)) {
+    return {
+      origin: new URL(customElementsURL).origin,
+      site: customElementsURL,
+    };
   }
+  return getDefaultIframeTarget();
 }
+
+// Read the frame origin / site from container metadata, falling back to the
+// build-time default when the metadata carries none.
+export const getIframeOrigin = (metaData?: { iframeTarget?: IframeTarget }): string => (
+  metaData?.iframeTarget?.origin || properties.IFRAME_SECURE_ORIGIN
+);
+
+export const getIframeSite = (metaData?: { iframeTarget?: IframeTarget }): string => (
+  metaData?.iframeTarget?.site || properties.IFRAME_SECURE_SITE
+);
 
 // Resolve a frame name to the container kind it belongs to. Variant-neutral —
 // keyed off the frame-name prefix conventions shared by both packages.

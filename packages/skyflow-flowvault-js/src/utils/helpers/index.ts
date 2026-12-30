@@ -105,7 +105,7 @@ export const formatVaultURL = coreHelpers.formatVaultURL;
 // Re-bound from @core/helpers (definition moved there so the shared
 // @core/external/base-skyflow init path can reach it, and so both SDKs share one
 // copy).
-export const checkAndSetForCustomUrl = coreHelpers.checkAndSetForCustomUrl;
+export const resolveIframeTarget = coreHelpers.resolveIframeTarget;
 
 // Re-bound from @core/helpers (definitions moved there so the shared @core
 // reveal-frame base can reach them). Bound as local consts — not `export … from`

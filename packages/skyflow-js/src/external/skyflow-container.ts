@@ -2,7 +2,6 @@
 Copyright (c) 2022 Skyflow, Inc.
 */
 import bus from 'framebus';
-import properties from '@core/properties';
 import {
   ELEMENT_EVENTS_TO_IFRAME,
   PUREJS_TYPES,
@@ -62,7 +61,7 @@ class SkyflowContainer extends CoreSkyflowContainer {
   ): void {
     const emit = () => {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(this.iframeTarget.origin)
         .emit(
           ELEMENT_EVENTS_TO_IFRAME.PUREJS_REQUEST + this.containerId,
           {
@@ -84,7 +83,7 @@ class SkyflowContainer extends CoreSkyflowContainer {
       emit();
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(this.iframeTarget.origin)
         .on(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY + this.containerId, emit);
     }
     // Emitted synchronously in both branches, preserving the original log timing.

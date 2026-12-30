@@ -15,7 +15,6 @@ import {
   COLLECT_TYPES,
   AnyElementType,
 } from '@core/constants';
-import properties from '@core/properties';
 import Container from '@core/external/common/container';
 import SkyflowError from '@core/errors';
 import {
@@ -43,6 +42,7 @@ import {
   validateUpsertOptions,
   validateBooleanOptions,
 } from '@core/validators';
+import { getIframeOrigin, getIframeSite } from '@core/helpers';
 
 // Variant-neutral collect-element descriptor base. Omits the identity key that
 // diverges by package — privacyDB `table` vs flowDB `tableName` — which each
@@ -159,7 +159,7 @@ abstract class CollectContainer<
       referrer: clientDomain,
     });
     setAttributes(iframe, {
-      src: getIframeSrc(),
+      src: getIframeSrc(getIframeSite(this.metaData)),
     });
     setStyles(iframe, { ...CONTROLLER_STYLES });
     printLog(parameterizedString(logs.infoLogs.CREATE_COLLECT_CONTAINER, CLASS_NAME),
@@ -387,7 +387,7 @@ abstract class CollectContainer<
           MessageType.LOG, this.context.logLevel);
         } else {
           bus
-            .target(properties.IFRAME_SECURE_ORIGIN)
+            .target(getIframeOrigin(this.metaData))
             .on(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + this.containerId, emit);
         }
       } catch (err: any) {
