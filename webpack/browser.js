@@ -28,7 +28,9 @@ module.exports = (packageDir) => () => merge(common(packageDir), {
     //   chunks: "all",
     // },
     runtimeChunk: false,
-    minimizer: [new terserWebpackPlugin()],
+    // Keep minified output ES2015: newer terser-webpack-plugin versions infer ES2020
+    // and emit syntax (e.g. `??`) that our supported browsers cannot parse.
+    minimizer: [new terserWebpackPlugin({ terserOptions: { ecma: 2015 } })],
   },
   module: {
     rules: [],
