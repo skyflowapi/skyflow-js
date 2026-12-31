@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+These changes apply to `skyflow-js` and `skyflow-flowvault-js`.
+### Changed
+- `customElementsURL` now applies only to the `Skyflow` instance whose `Skyflow.init()` call sets it. Previously, a `customElementsURL` set in one `init()` call also changed the element frames of every other `Skyflow` instance on the page. If your page creates more than one instance and self-hosts the element frames, pass `customElementsURL` to every `init()` call that needs it. An instance initialized without it loads the default Skyflow frames. When `logLevel` is `WARN`, `INFO`, or `DEBUG`, the SDK logs a warning for an `init()` call that omits `customElementsURL` after an earlier call on the page set it.
+### Fixed
+- A `customElementsURL` with a non-default port, such as `https://elements.example.com:8443/`, now keeps the port in the frame origin the SDK trusts.
+### Security
+- Every message between your page and the Skyflow element frames is now sent to a specific origin, and every listener checks the sender's origin. Other iframes on the page can no longer read element data, such as `additionalFields` values and input state. They also can no longer send messages that the SDK acts on, such as a forged bearer token. No code changes are needed.
+
 ## [2.9.0] - 2026-12-24
 ### Changed
 - `insert()`, `collect()` and composable `collect()` no longer add a follow-up GET operation to the batch request to fetch tokens. When tokens are requested (`tokens: true`, the default), each insert operation sends `tokenization: true` and the tokens are read from the insert response. With `tokens: false` the request is unchanged. The response structure is unchanged; for an upsert that updates an existing row, `fields` contains tokens only for the columns sent.
