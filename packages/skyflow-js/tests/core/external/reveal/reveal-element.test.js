@@ -139,6 +139,8 @@ const testRecord = {
 const on = jest.fn();
 const off = jest.fn();
 let skyflowContainer;
+// `on.mock.calls[0]` is the constructor's HEIGHT listener (origin-pinned through
+// bus.target since SK-3348), so the listeners these tests inspect start at 1.
 describe("Reveal Element Class", () => {
   let emitSpy;
   let targetSpy;
@@ -190,9 +192,9 @@ describe("Reveal Element Class", () => {
     const testIframeName = `${FRAME_REVEAL}:${btoa(mockUuid)}:${containerId}:ERROR:${btoa(clientDomain)}`;
     expect(document.querySelector("iframe")?.name).toBe(testIframeName);
     const eventListenerName = ELEMENT_EVENTS_TO_CLIENT.MOUNTED + testIframeName;
-    const onCbName = on.mock.calls[0][0];
+    const onCbName = on.mock.calls[1][0];
     expect(onCbName).toBe(eventListenerName);
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     onCb({
       name:testIframeName,
     });
@@ -229,9 +231,9 @@ describe("Reveal Element Class", () => {
     expect(document.querySelector("iframe")?.name).toBe(testIframeName);
     
     const eventListenerName = ELEMENT_EVENTS_TO_CLIENT.MOUNTED + testIframeName;
-    const onCbName = on.mock.calls[0][0];
+    const onCbName = on.mock.calls[1][0];
     expect(onCbName).toBe(eventListenerName);
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     onCb({
       name:testIframeName,
     });
@@ -267,9 +269,9 @@ describe("Reveal Element Class", () => {
     expect(document.querySelector("iframe")?.name).toBe(testIframeName);
     
     const eventListenerName = ELEMENT_EVENTS_TO_CLIENT.MOUNTED + testIframeName;
-    const onCbName = on.mock.calls[0][0];
+    const onCbName = on.mock.calls[1][0];
     expect(onCbName).toBe(eventListenerName);
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     onCb({
       name:testIframeName,
     });
@@ -282,9 +284,9 @@ describe("Reveal Element Class", () => {
       ).catch (
       error => console.log('error', error)
     );
-    const frameReadyEvent = on.mock.calls[1][0];
+    const frameReadyEvent = on.mock.calls[2][0];
     expect(frameReadyEvent).toBe(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + '123');
-    const onCallback = on.mock.calls[1][1];
+    const onCallback = on.mock.calls[2][1];
     const cb = jest.fn();
     onCallback({}, cb);
     expect(emitSpy.mock.calls[3][0]).toBe(ELEMENT_EVENTS_TO_IFRAME.REVEAL_CALL_REQUESTS + '123');
@@ -321,11 +323,11 @@ describe("Reveal Element Class", () => {
 
     // Verify that the else block is executed
     const frameReadyEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + '123';
-    const onCbName = on.mock.calls[1][0];
+    const onCbName = on.mock.calls[2][0];
     expect(onCbName).toBe(frameReadyEventName);
   
     // Simulate the SKYFLOW_FRAME_CONTROLLER_READY event
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     const cb = jest.fn();
     onCb({}, cb);
   
@@ -371,11 +373,11 @@ describe("Reveal Element Class", () => {
     // Verify that the else block is executed
 
     // const frameReadyEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + '123';
-    // const onCbName = on.mock.calls[2][0];
+    // const onCbName = on.mock.calls[3][0];
     // expect(onCbName).toBe(frameReadyEventName);
   
     // Simulate the SKYFLOW_FRAME_CONTROLLER_READY event
-    // const onCb = on.mock.calls[2][1];
+    // const onCb = on.mock.calls[3][1];
     // const cb = jest.fn();
     // onCb({}, cb);
   
@@ -433,9 +435,9 @@ describe("Reveal Element Class", () => {
     expect(document.querySelector("iframe")?.name).toBe(testIframeName);
     
     const eventListenerName = ELEMENT_EVENTS_TO_CLIENT.MOUNTED + testIframeName;
-    const onCbName = on.mock.calls[0][0];
+    const onCbName = on.mock.calls[1][0];
     expect(onCbName).toBe(eventListenerName);
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     onCb({
       name:testIframeName,
     });

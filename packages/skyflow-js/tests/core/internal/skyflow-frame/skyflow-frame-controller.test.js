@@ -165,7 +165,8 @@ describe('push event', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = onSpy.mock.calls[0][1]
+    // PUSH_EVENT is the first listener, origin-pinned through bus.target.
+    const onCb = on.mock.calls[0][1]
     const data = {
       event: {
         element_id: 'element123',
@@ -219,7 +220,8 @@ describe('push event', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = onSpy.mock.calls[0][1]
+    // PUSH_EVENT is the first listener, origin-pinned through bus.target.
+    const onCb = on.mock.calls[0][1]
     const data = {
       event: {
         element_id: 'element123',
@@ -247,7 +249,8 @@ describe('push event', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = onSpy.mock.calls[0][1]
+    // PUSH_EVENT is the first listener, origin-pinned through bus.target.
+    const onCb = on.mock.calls[0][1]
     const data = {
       event: {
         element_id: 'element123',
@@ -280,7 +283,8 @@ describe('push event', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = onSpy.mock.calls[0][1]
+    // PUSH_EVENT is the first listener, origin-pinned through bus.target.
+    const onCb = on.mock.calls[0][1]
     const data = {
     };
     onCb(data)
@@ -305,7 +309,8 @@ describe('push event', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = onSpy.mock.calls[0][1]
+    // PUSH_EVENT is the first listener, origin-pinned through bus.target.
+    const onCb = on.mock.calls[0][1]
     const data = {
       event: {
         element_id: 'element123',
@@ -346,7 +351,7 @@ describe('Inserting records into the vault', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.INSERT,
       records,
@@ -379,7 +384,7 @@ describe('Inserting records into the vault', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.INSERT,
       records,
@@ -407,7 +412,7 @@ describe('Inserting records into the vault', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.INSERT,
       records,
@@ -485,7 +490,7 @@ describe('Updating records in the vault', () => {
     const emitCb = emitSpy.mock.calls[0][2];
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.UPDATE,
       record: updateRecord,
@@ -516,7 +521,7 @@ describe('Updating records in the vault', () => {
     const emitCb = emitSpy.mock.calls[0][2];
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.UPDATE,
       record: updateRecord,
@@ -546,7 +551,7 @@ describe('Updating records in the vault', () => {
     const emitCb = emitSpy.mock.calls[0][2];
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.UPDATE,
       record: updateRecord,
@@ -625,7 +630,7 @@ describe('Retrieving data using skyflowId', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET_BY_SKYFLOWID,
       records: getByIdReq,
@@ -650,7 +655,7 @@ describe('Retrieving data using skyflowId', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET_BY_SKYFLOWID,
       records: getByIdReq,
@@ -689,7 +694,7 @@ describe('Retrieving data using skyflow tokens', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DETOKENIZE,
       records: detokenizeRecords,
@@ -714,7 +719,7 @@ describe('Retrieving data using skyflow tokens', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DETOKENIZE,
       records: detokenizeRecords,
@@ -783,7 +788,7 @@ describe('Retrieving data using skyflow tokens', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DETOKENIZE,
       records: detokenizeRecordWithRedaction,
@@ -808,7 +813,7 @@ describe('Retrieving data using skyflow tokens', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DETOKENIZE,
       records: detokenizeRecordWithRedaction,
@@ -848,7 +853,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByIdReq,
@@ -873,7 +878,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByColumnReq,
@@ -902,7 +907,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByColumnReq,
@@ -936,7 +941,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByIdReqWithoutRedaction,
@@ -972,7 +977,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByIdReq,
@@ -1004,7 +1009,7 @@ describe('Retrieving data using get', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.GET,
       records: getByIdReq,
@@ -1034,7 +1039,7 @@ describe('Failed to fetch accessToken get', () => {
   test('accessToken error', (done) => {
     busEvents.getAccessToken = jest.fn(() => Promise.reject({ error: 'error' }));
     SkyflowFrameController.init();
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
 
     const insertData = {
       type: PUREJS_TYPES.INSERT,
@@ -1081,7 +1086,7 @@ describe('Failed to fetch accessToken Getbyid', () => {
   test('accessToken error', (done) => {
     busEvents.getAccessToken = jest.fn(() => Promise.reject({ error: 'error' }));
     SkyflowFrameController.init();
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
 
     const insertData = {
       type: PUREJS_TYPES.INSERT,
@@ -1168,7 +1173,7 @@ describe('Deleting records from the vault', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DELETE,
       records: deleteRecords,
@@ -1201,7 +1206,7 @@ describe('Deleting records from the vault', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const data = {
       type: PUREJS_TYPES.DELETE,
       records: deleteRecords,
@@ -1243,7 +1248,7 @@ describe('getAcessToken error delete', () => {
     expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY);
     emitCb(clientData);
 
-    const onCb = on.mock.calls[0][1];
+    const onCb = on.mock.calls[1][1];
     const deleteData = {
       type: PUREJS_TYPES.DELETE,
       records: deleteRecords,
@@ -1305,9 +1310,9 @@ describe('test render file request', () => {
     };
     const emitterCb = jest.fn();
 
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
     setTimeout(() => {
       expect(emitterCb.mock.calls[0][0].error).toBeDefined();
@@ -1339,9 +1344,9 @@ describe('test render file request', () => {
       iframeName: '123',
     };
     const emitterCb = jest.fn();
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
   });
 })
@@ -1386,9 +1391,9 @@ describe('test reveal request', () => {
     };
     const emitterCb = jest.fn();
 
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
     setTimeout(() => {
       expect(emitterCb.mock.calls[0][0].error).toBeDefined();
@@ -1419,9 +1424,9 @@ describe('test reveal request', () => {
       iframeName: '123',
     };
     const emitterCb = jest.fn();
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
   });
 
@@ -1448,9 +1453,9 @@ describe('test reveal request', () => {
       iframeName: '123',
     };
     const emitterCb = jest.fn();
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
   });
 
@@ -1478,9 +1483,9 @@ describe('test reveal request', () => {
       options : {tokens : false}
     };
     const emitterCb = jest.fn();
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
   });
 
@@ -1508,9 +1513,9 @@ describe('test reveal request', () => {
       options : {tokens : false}
     };
     const emitterCb = jest.fn();
-    const onCbName = on.mock.calls[2][0];
+    const onCbName = on.mock.calls[3][0];
     expect(onCbName).toBe(revelRequestEventName);
-    const onCb =  on.mock.calls[2][1];
+    const onCb =  on.mock.calls[3][1];
     onCb(data1,emitterCb);
   });
 })

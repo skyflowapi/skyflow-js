@@ -345,9 +345,11 @@ const logs = {
     INVALID_OPTION_CARD_SCHEME: 'Validation error. container create - Invalid options, scheme must be of string array type.',
     INVALID_FIELD_SHOW_3DS_CHALLEGNGE: 'Invalid field \'%s1\'. Cannot initiate 3DS Challenge. Verify \'%s1\'',
     NO_FILE_ELEMENT_FOUND: 'No FILE_INPUT element found in the container.',
+    CLIENT_DOMAIN_MISSING: 'Cannot request a bearer token: the client domain is missing, so the request has no origin to target.',
     SIGNED_TOKEN_DECODE_FAILED: 'Failed to decode the signed token. Please check the signed token and try again.',
   },
   warnLogs: {
+    CUSTOM_ELEMENTS_URL_NOT_SET: '%s1 - customElementsURL is not set on this init, so its elements load the default Skyflow frames. An earlier init set customElementsURL, and it applies only to that instance. Pass customElementsURL to every init that needs it.',
     INVALID_RENDER_OPTION_IGNORED: "Ignoring invalid renderFile() option '%s1'. Using its default value.",
     INVALID_EXPIRATION_DATE_FORMAT: 'EXPIRATION_DATE format must be in one of %s1, the format is set to default MM/YY',
     INVALID_EXPIRATION_YEAR_FORMAT: 'EXPIRATION_YEAR format must be in one of %s1, the format is set to default YY',

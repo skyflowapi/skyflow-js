@@ -25,7 +25,6 @@ import {
 } from '@core/constants';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import SkyflowElement from '@core/external/common/skyflow-element';
 import SkyflowError from '@core/errors';
 import {
@@ -45,6 +44,7 @@ import {
 import {
   formatFrameNameToId,
   getReturnValue,
+  getIframeOrigin,
 } from '@core/helpers';
 import {
   ICollectElementUpdateOptionsBase,
@@ -92,7 +92,8 @@ class CollectElement<
 
   #groupEmitter: EventEmitter | undefined = undefined;
 
-  #bus = new Bus();
+  // Pinned to this instance's frame origin; created in the constructor.
+  #bus: Bus;
 
   #iframe: IFrame;
 
@@ -132,6 +133,7 @@ class CollectElement<
     this.#elementId = elementId;
     this.#context = context;
     this.#metaData = metaData;
+    this.#bus = new Bus(getIframeOrigin(metaData));
     this.#group = validateAndSetupGroupOptions(elementGroup);
     this.#elements = getElements(elementGroup);
     this.#isSingleElementAPI = isSingleElementAPI;
@@ -186,14 +188,16 @@ class CollectElement<
 
     if (container.type === ContainerType.COMPOSABLE) {
       window.addEventListener('message', (event) => {
-        if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK
+        if (event.origin === getIframeOrigin(this.#metaData)
+          && event.data.type === ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK
                     + this.#iframe.name) {
           this.#iframe.setIframeHeight(event.data.data.height);
         }
       });
       this.#elements.forEach((element) => {
         window.addEventListener('message', (event) => {
-          if (event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
+          if (event.origin === getIframeOrigin(this.#metaData)
+            && event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
             + formatFrameNameToId(element.elementName)) {
             element.isMounted = true;
             this.#mounted = true;
@@ -240,7 +244,7 @@ class CollectElement<
                 {
                   name: ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe.name,
                 },
-                properties.IFRAME_SECURE_ORIGIN,
+                getIframeOrigin(this.#metaData),
               );
             }
           }
@@ -260,7 +264,7 @@ class CollectElement<
       this.#metaData?.clientJSON?.config?.options?.trackMetrics
       && this.#metaData.clientJSON.config.options.trackingKey
     ) {
-      pushElementEventWithTimeout(this.#elementId);
+      pushElementEventWithTimeout(this.#elementId, getIframeOrigin(this.#metaData));
     }
 
     if (typeof domElement === 'string') {
@@ -491,10 +495,11 @@ class CollectElement<
       handler(data);
     });
     if (eventName === ELEMENT_EVENTS_TO_CLIENT.READY) {
+      // Sent by this page to itself, so pin it to the page's own origin.
       this.#bus.emit(ELEMENT_EVENTS_TO_IFRAME.COLLECT_ELEMENT_READY + this.iframeName(), {
         ready: this.#readyToMount,
         name: this.iframeName(),
-      });
+      }, undefined, window.location.origin);
     }
   }
 
@@ -518,12 +523,13 @@ class CollectElement<
           ...elementState,
         });
       }
-    });
+    }, window.location.origin);
     this.#elements.forEach((element1) => {
       const isComposableContainer = this.#metaData?.containerType === 'COMPOSABLE';
       if (isComposableContainer) {
         window.addEventListener('message', (event) => {
-          if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT
+          if (event.origin === getIframeOrigin(this.#metaData)
+            && event.data.type === ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT
                     + element1.elementName) {
             const data = event.data.data;
             if (data.name === element1.elementName) {

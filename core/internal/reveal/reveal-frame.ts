@@ -185,7 +185,9 @@ class RevealFrame {
     else document.body.append(this.elementContainer);
     // document.body.append(this.elementContainer);
 
-    bus.emit(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.name, { name: this.name });
+    bus
+      .target(this.clientDomain)
+      .emit(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.name, { name: this.name });
     if (rootDiv) {
       this.getConfig();
       window.parent.postMessage({
@@ -200,9 +202,11 @@ class RevealFrame {
         data: { height: this.elementContainer.scrollHeight, name: this.name },
       }, this.clientDomain);
     }
-    bus.on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name, (_, callback) => {
-      callback({ height: this.elementContainer.scrollHeight, name: this.name });
-    });
+    bus
+      .target(this.clientDomain)
+      .on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name, (_, callback) => {
+        callback({ height: this.elementContainer.scrollHeight, name: this.name });
+      });
     this.registerRenderFileResponseListener();
 
     const sub = (data) => {
@@ -231,13 +235,6 @@ class RevealFrame {
         }
         printLog(parameterizedString(logs.infoLogs.ELEMENT_REVEALED,
           CLASS_NAME, tokenToMatch), MessageType.LOG, this.context?.logLevel);
-
-        // bus
-        //   .target(window.location.origin)
-        //   .off(
-        //     ELEMENT_EVENTS_TO_IFRAME.REVEAL_RESPONSE_READY + this.containerId,
-        //     sub,
-        //   );
       } else {
         // eslint-disable-next-line no-lonely-if
         if (!Object.prototype.hasOwnProperty.call(this.record, 'skyflowID')) {
@@ -271,6 +268,7 @@ class RevealFrame {
     );
     this.updateRevealElementOptions();
     window.addEventListener('message', (event) => {
+      if (event?.origin !== this.clientDomain) return;
       this.handleRevealCallRequest(event);
       if (event?.data?.type === ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name) {
         if (event?.data?.data?.height) {
@@ -388,7 +386,8 @@ class RevealFrame {
 
   private updateRevealElementOptions() {
     window.addEventListener('message', (event) => {
-      if (event?.data?.name === ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS
+      if (event?.origin === this.clientDomain
+        && event?.data?.name === ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS
          + this.name) {
         const data = event?.data;
         if (data.updateType === REVEAL_ELEMENT_OPTIONS_TYPES.ELEMENT_PROPS) {

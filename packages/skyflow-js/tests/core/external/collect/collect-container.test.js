@@ -208,7 +208,8 @@ describe('Collect container', () => {
     onSpy = null;
     emitSpy = jest.spyOn(bus, 'emit');
     targetSpy = jest.spyOn(bus, 'target');
-    onSpy = jest.spyOn(bus, 'on');
+    // Element Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    onSpy = on;
     targetSpy.mockReturnValue({
       on,
       off: jest.fn(),
@@ -554,7 +555,8 @@ describe('Collect container', () => {
   
     const collectPromise = container.collect({ tokens: true });
   
-    const frameReadyCb = on.mock.calls[0][1];
+    const frameReadyCb = on.mock.calls
+      .find(([ev]) => ev.startsWith(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY))[1];
     const cb2 = jest.fn();
     frameReadyCb({
       name: SKYFLOW_FRAME_CONTROLLER_READY + mockUuid,
@@ -622,7 +624,8 @@ describe('Collect container', () => {
   
     const collectPromise = container.collect({ tokens: true });
   
-    const frameReadyCb = on.mock.calls[0][1];
+    const frameReadyCb = on.mock.calls
+      .find(([ev]) => ev.startsWith(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY))[1];
     const cb2 = jest.fn();
     frameReadyCb({
       name: SKYFLOW_FRAME_CONTROLLER_READY + mockUuid,
@@ -1096,7 +1099,8 @@ describe('Collect container', () => {
   
     const uploadPromise = container.uploadFiles({ someOption: true });
     console.log('on', on.mock.calls);
-    const frameReadyCb = on.mock.calls[0][1];
+    const frameReadyCb = on.mock.calls
+      .find(([ev]) => ev.startsWith(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY))[1];
     const cb2 = jest.fn();
     frameReadyCb({
       name: SKYFLOW_FRAME_CONTROLLER_READY + mockUuid,
@@ -1740,7 +1744,8 @@ describe('iframe cleanup logic', () => {
     onSpy = null;
     emitSpy = jest.spyOn(bus, 'emit');
     targetSpy = jest.spyOn(bus, 'target');
-    onSpy = jest.spyOn(bus, 'on');
+    // Element Bus listeners are origin-pinned, so they arrive on bus.target(origin).on.
+    onSpy = on;
     targetSpy.mockReturnValue({
       on,
       off: jest.fn(),

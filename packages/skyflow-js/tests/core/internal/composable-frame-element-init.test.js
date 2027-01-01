@@ -244,9 +244,9 @@ describe('composableFrameElementInit Additional Test Cases', () => {
         origin: 'http://localhost.com',
       }));
   
-      expect(onSpy).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function)
+      expect(on).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function)
       )
-      expect(onSpy).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function));
+      expect(on).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function));
    });  
 
   test('should correctly extract record and metadata from URL', () => {
@@ -782,7 +782,7 @@ describe('composableFrameElementInit Additional Test Cases', () => {
 
       RevealComposableFrameElementInit.startFrameElement();
       
-      expect(onSpy).toHaveBeenCalledWith(
+      expect(on).toHaveBeenCalledWith(
         ELEMENT_EVENTS_TO_CLIENT.HEIGHT + `${COMPOSABLE_REVEAL}:${containerId}:ERROR:`,
         expect.any(Function)
       );

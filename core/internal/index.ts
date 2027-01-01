@@ -492,6 +492,7 @@ export default class FrameElement {
     this.updateParentDiv(this.htmlDivElement);
 
     bus
+      .target(this.clientDomain)
       .emit(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iFrameFormElement.iFrameName, {
         name: this.iFrameFormElement.iFrameName,
       });
@@ -910,6 +911,7 @@ export default class FrameElement {
       }, this.clientDomain);
     } else {
       bus
+        .target(this.clientDomain)
         .emit(ELEMENT_EVENTS_TO_IFRAME.INPUT_EVENT + this.iFrameFormElement.iFrameName, {
           name: this.iFrameFormElement.iFrameName,
           event: ELEMENT_EVENTS_TO_CLIENT.SUBMIT,

@@ -65,7 +65,9 @@ export function getEventStatus(metricEvent: MeticsObjectType): string {
   return status;
 }
 
-export function pushEvent(elementId: string) {
+// `origin` is the instance's frame origin: the event goes only to its
+// controller frame, never to other frames on the page.
+export function pushEvent(elementId: string, origin: string) {
   const filteredEvent = METRIC_OBJECT.records.filter((event) => event.element_id === elementId);
   if (filteredEvent && filteredEvent[0]) {
     const metricEvent = filteredEvent[0];
@@ -76,6 +78,7 @@ export function pushEvent(elementId: string) {
     };
     if (metricEvent.vault_id !== '' && metricEvent.vault_url !== '') {
       bus
+        .target(origin)
         .emit(ELEMENT_EVENTS_TO_IFRAME.PUSH_EVENT + metricEvent.container_id, {
           event,
         });
@@ -83,8 +86,8 @@ export function pushEvent(elementId: string) {
   }
 }
 
-export function pushElementEventWithTimeout(elementID: string) {
+export function pushElementEventWithTimeout(elementID: string, origin: string) {
   setTimeout(() => {
-    pushEvent(elementID);
+    pushEvent(elementID, origin);
   }, 20000);
 }

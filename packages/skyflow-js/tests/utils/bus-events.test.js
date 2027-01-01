@@ -21,10 +21,15 @@ describe("Utils/Bus Events",()=>{
       });
     });
 
+    const CLIENT_DOMAIN = 'https://merchant.example.com';
+
     test("GetAccessToken Fn valid token,",(done)=>{
-        const response = getAccessToken('');
-        const emitEventName = emitSpy.mock.calls[0][0];
-        const emitCb = emitSpy.mock.calls[0][2];
+        const response = getAccessToken('', CLIENT_DOMAIN);
+        // Only the merchant page may receive the request and answer it.
+        expect(targetSpy).toHaveBeenCalledWith(CLIENT_DOMAIN);
+        expect(emitSpy).not.toHaveBeenCalled();
+        const emitEventName = emit.mock.calls[0][0];
+        const emitCb = emit.mock.calls[0][2];
         expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.GET_BEARER_TOKEN);
         emitCb({authToken:"access_Token"});
         response.then((data)=>{
@@ -36,9 +41,9 @@ describe("Utils/Bus Events",()=>{
         });
     });
     test("GetAccessToken Fn Invalid token",(done)=>{
-        const response = getAccessToken('');
-        const emitEventName = emitSpy.mock.calls[0][0];
-        const emitCb = emitSpy.mock.calls[0][2];
+        const response = getAccessToken('', CLIENT_DOMAIN);
+        const emitEventName = emit.mock.calls[0][0];
+        const emitCb = emit.mock.calls[0][2];
         expect(emitEventName).toBe(ELEMENT_EVENTS_TO_IFRAME.GET_BEARER_TOKEN);
         emitCb({error:"invalid_token"});
         response.then((data)=>{
@@ -48,6 +53,13 @@ describe("Utils/Bus Events",()=>{
            expect(err).toEqual("invalid_token");
             done();
         });
+    });
+    test("GetAccessToken rejects without a client domain and sends nothing", async () => {
+        await expect(getAccessToken('client-id', undefined))
+          .rejects.toThrow(logs.errorLogs.CLIENT_DOMAIN_MISSING);
+        expect(targetSpy).not.toHaveBeenCalled();
+        expect(emit).not.toHaveBeenCalled();
+        expect(emitSpy).not.toHaveBeenCalled();
     });
 
 });
@@ -67,9 +79,9 @@ describe("Utils/Bus Events - updateElementState", () => {
       const frameName = `${FRAME_ELEMENT}:testFrame`;
       const value = "testValue";
   
-      updateElementState(frameName, value);
+      updateElementState(frameName, value, 'https://frames.example.com');
   
-      expect(targetSpy).toHaveBeenCalled();
+      expect(targetSpy).toHaveBeenCalledWith('https://frames.example.com');
 
       expect(emit).toHaveBeenCalledWith(
         ELEMENT_EVENTS_TO_IFRAME.SET_VALUE + frameName,
@@ -87,7 +99,7 @@ describe("Utils/Bus Events - updateElementState", () => {
       const frameName = "invalidFrame";
       const value = "testValue";
   
-      updateElementState(frameName, value);
+      updateElementState(frameName, value, 'https://frames.example.com');
   
       expect(targetSpy).not.toHaveBeenCalled();
 

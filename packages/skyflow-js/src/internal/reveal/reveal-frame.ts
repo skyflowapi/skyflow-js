@@ -188,6 +188,7 @@ class RevealFrame extends CoreRevealFrame {
           this.dataElememt.innerText = this.record.altText;
         }
         bus
+          .target(this.clientDomain)
           .emit(
             ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name,
             {
@@ -438,9 +439,11 @@ class RevealFrame extends CoreRevealFrame {
   }
 
   private emitHeight() {
-    bus.emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name, {
-      height: this.elementContainer.scrollHeight,
-    }, () => {});
+    bus
+      .target(this.clientDomain)
+      .emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name, {
+        height: this.elementContainer.scrollHeight,
+      }, () => {});
   }
 
   // Registers the "download current file" message listener once per frame. Only
@@ -663,6 +666,7 @@ class RevealFrame extends CoreRevealFrame {
     const fileElement = document.createElement(tag);
     fileElement.addEventListener('load', () => {
       bus
+        .target(this.clientDomain)
         .emit(
           ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.name,
           {

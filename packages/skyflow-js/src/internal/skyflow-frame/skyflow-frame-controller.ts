@@ -244,7 +244,7 @@ class SkyflowFrameController
       records, options,
     );
     return new Promise((rootResolve, rootReject) => {
-      getAccessToken(this.clientId).then((authToken) => {
+      getAccessToken(this.clientId, this.clientDomain).then((authToken) => {
         this.client
           .request({
             body: JSON.stringify({ records: requestBody }),
@@ -288,7 +288,7 @@ class SkyflowFrameController
       updateData, options,
     );
     return new Promise((rootResolve, rootReject) => {
-      getAccessToken(this.clientId).then((authToken) => {
+      getAccessToken(this.clientId, this.clientDomain).then((authToken) => {
         const { table, skyflowID } = updateData;
         this.client
           .request({
@@ -389,7 +389,7 @@ class SkyflowFrameController
     const client = this.client;
     const sendRequest = (): Promise<InsertResponse> => new Promise((rootResolve, rootReject) => {
       const clientId = client.toJSON()?.metaData?.uuid || '';
-      getAccessToken(clientId).then((authToken) => {
+      getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
         if (finalInsertRequest.length !== 0) {
           client
             .request({
@@ -603,7 +603,7 @@ class SkyflowFrameController
     const sendRequest = ():
     Promise<IFileUploadRecord> => new Promise((rootResolve, rootReject) => {
       const clientId = client.toJSON()?.metaData?.uuid || '';
-      getAccessToken(clientId).then((authToken) => {
+      getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
         client
           .request({
             body: formData,

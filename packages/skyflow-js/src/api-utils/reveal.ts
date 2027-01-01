@@ -166,7 +166,7 @@ export const getFileURLFromVaultBySkyflowID = (
 ): Promise<IRenderResponseType> => new Promise((rootResolve, rootReject) => {
   try {
     const clientId = client.toJSON().metaData.uuid || '';
-    getAccessToken(clientId).then((authToken) => {
+    getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
       getFileURLForRender(
         skyflowIdRecord, client, authToken as string, returnFileMetadata,
       ).then((resolvedResult: IRenderResponseType) => {
@@ -212,7 +212,7 @@ export const fetchRecordsByTokenId = (
   purejs: boolean,
 ): Promise<IRevealResponseType> => new Promise((rootResolve, rootReject) => {
   const clientId = client.toJSON()?.metaData?.uuid || '';
-  getAccessToken(clientId).then((authToken) => {
+  getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
     const vaultResponseSet: Promise<any>[] = tokenIdRecords.map(
       (tokenRecord) => new Promise((resolve) => {
         const apiResponse: any = [];
@@ -415,7 +415,7 @@ export const fetchRecordsGET = async (
 ): Promise<GetResponse> => new Promise((rootResolve, rootReject) => {
   let vaultResponseSet: Promise<any>[];
   const clientId = client.toJSON()?.metaData?.uuid || '';
-  getAccessToken(clientId).then((authToken) => {
+  getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
     vaultResponseSet = skyflowIdRecords.map(
       (skyflowIdRecord: IGetRecord) => new Promise((resolve, reject) => {
         getRecordsFromVault(skyflowIdRecord, client, authToken as string, options)
@@ -486,7 +486,7 @@ export const fetchRecordsBySkyflowID = async (
 ): Promise<GetByIdResponse> => new Promise((rootResolve, rootReject) => {
   let vaultResponseSet: Promise<any>[];
   const clientId = client.toJSON()?.metaData?.uuid || '';
-  getAccessToken(clientId).then((authToken) => {
+  getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
     vaultResponseSet = skyflowIdRecords.map(
       (skyflowIdRecord: ISkyflowIdRecord) => new Promise((resolve, reject) => {
         getSkyflowIdRecordsFromVault(skyflowIdRecord, client, authToken as string)

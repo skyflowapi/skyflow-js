@@ -10,6 +10,7 @@ import { METRIC_TYPES } from '@core/constants';
 import SkyflowError from '@core/errors';
 import { LogLevel, ICoreMetadata } from '@core/types';
 import { updateMetricObjectValue } from '@core/metrics';
+import { getIframeSite } from '@core/helpers';
 
 export default class IFrame {
   name: string;
@@ -51,7 +52,7 @@ export default class IFrame {
       // throw new SkyflowError(SKYFLOW_ERROR_CODE.INVALID_ELEMENT_SELECTOR, [], true);
     }
 
-    setAttributes(this.iframe, { src: `${getIframeSrc()}${data ? `?${btoa(data?.record)}` : ''}` });
+    setAttributes(this.iframe, { src: `${getIframeSrc(getIframeSite(this.metadata))}${data ? `?${btoa(data?.record)}` : ''}` });
 
     this.container?.appendChild(this.iframe);
   };

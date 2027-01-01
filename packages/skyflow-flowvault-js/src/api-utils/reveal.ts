@@ -159,7 +159,7 @@ export const fetchRecordsByTokenIdFlowDB = (
   options?: Record<string, any>,
 ): Promise<IRevealResponseType> => new Promise((rootResolve, rootReject) => {
   const clientId = client.toJSON()?.metaData?.uuid || '';
-  getAccessToken(clientId).then((authToken) => {
+  getAccessToken(clientId, client.toJSON()?.metaData?.clientDomain).then((authToken) => {
     executeDetokenize(
       flowDBDetokenizeVariant, tokenIdRecords, client, options, authToken as string,
     ).then((result) => {

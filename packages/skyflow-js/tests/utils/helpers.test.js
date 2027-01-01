@@ -3,6 +3,7 @@ Copyright (c) 2022 Skyflow, Inc.
 */
 import { CardType, BaseElementType,COPY_UTILS, CARD_NUMBER_MASK, DEFAULT_CARD_NUMBER_SEPERATOR, CARD_NUMBER_HYPEN_SEPERATOR } from '@core/constants';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
+import properties from '@core/properties';
 import {
   replaceIdInResponseXml,
   appendZeroToOne,
@@ -21,7 +22,7 @@ import {
   getOSDetails,
   getSdkVersionName,
   getMetaObject,
-  checkAndSetForCustomUrl,
+  resolveIframeTarget,
   domReady,
   vaildateFileName,
   generateUploadFileName,
@@ -751,29 +752,31 @@ describe('getOSDetails', () => {
     expect(osDetails.version).toEqual(null);
   });
 });
-describe('checkAndSetForCustomUrl', () => {
-  it('should correctly parse url string and set IFRAME_SECURE origin and site', () => {
+describe('resolveIframeTarget', () => {
+  it('should use a valid customElementsURL as the frame site and its origin', () => {
     const config = {
       getBearerToken: () => { },
       options: {
-        customElementsURL: 'https://js.skyflow.com'
+        customElementsURL: 'https://js.skyflow.com/v1/elements/index.html'
       },
     };
-    checkAndSetForCustomUrl(config);
-    const isValid = isValidURL(config.options.customElementsURL);
-    expect(isValid).toEqual(true);
+    expect(resolveIframeTarget(config)).toEqual({
+      origin: 'https://js.skyflow.com',
+      site: 'https://js.skyflow.com/v1/elements/index.html',
+    });
   });
 
-  it('should not parse url string and set IFRAME_SECURE origin and site', () => {
+  it('should fall back to the default frame location for an invalid url', () => {
     const config = {
       getBearerToken: () => { },
       options: {
         customElementsURL: 'wrong_url'
       },
     };
-    checkAndSetForCustomUrl(config);
-    const isValid = isValidURL(config.options.customElementsURL);
-    expect(isValid).toEqual(false);
+    expect(resolveIframeTarget(config)).toEqual({
+      origin: properties.IFRAME_SECURE_ORIGIN,
+      site: properties.IFRAME_SECURE_SITE,
+    });
   });
 
   it('should reject a near-miss scheme that merely starts with "https"', () => {

@@ -12,7 +12,6 @@ import {
   ELEMENT_EVENTS_TO_CONTAINER, ELEMENT_EVENTS_TO_IFRAME, REVEAL_FRAME_CONTROLLER,
   REVEAL_TYPES,
 } from '@core/constants';
-import properties from '@core/properties';
 import {
   ContainerType, IRevealElementOptions, ContainerOptions, Context, ErrorType,
   MessageType, IRevealResponseBase, ICoreMetadata, RevealContainerProps,
@@ -22,6 +21,7 @@ import SkyflowError from '@core/errors';
 import { validateInitConfig, validateInputFormatOptions } from '@core/validators';
 import { parameterizedString, printLog } from '@core/utils/logs-helper';
 import CoreRevealElement from '@core/external/reveal/reveal-element';
+import { getIframeOrigin, getIframeSite } from '@core/helpers';
 
 const CLASS_NAME = 'RevealContainer';
 // Shared reveal-container base. Owns the controller-frame bootstrap and the
@@ -94,7 +94,7 @@ abstract class RevealContainer<
       referrer: clientDomain,
     });
     setAttributes(iframe, {
-      src: getIframeSrc(),
+      src: getIframeSrc(getIframeSite(this.#metaData)),
     });
     setStyles(iframe, { ...CONTROLLER_STYLES });
     printLog(parameterizedString(logs.infoLogs.CREATE_REVEAL_CONTAINER, CLASS_NAME),
@@ -237,7 +237,7 @@ abstract class RevealContainer<
                 this.#emitRevealRequest(resolve, reject, options);
               } else {
                 bus
-                  .target(properties.IFRAME_SECURE_ORIGIN)
+                  .target(getIframeOrigin(this.#metaData))
                   .on(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY
          + this.#metaData.uuid, () => {
                     this.#emitRevealRequest(resolve, reject, options);
@@ -247,7 +247,7 @@ abstract class RevealContainer<
           );
         } else {
           bus
-            .target(properties.IFRAME_SECURE_ORIGIN)
+            .target(getIframeOrigin(this.#metaData))
             .on(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY
          + this.#metaData.uuid, () => {
               this.#emitRevealRequest(resolve, reject, options);
@@ -262,7 +262,7 @@ abstract class RevealContainer<
 
   #emitRevealRequest(resolve, reject, options?: TRevealOptions) {
     bus
-      .target(properties.IFRAME_SECURE_ORIGIN)
+      .target(getIframeOrigin(this.#metaData))
       .emit(
         ELEMENT_EVENTS_TO_IFRAME.REVEAL_CALL_REQUESTS + this.#metaData.uuid,
         {

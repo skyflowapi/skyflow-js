@@ -25,7 +25,6 @@ Copyright (c) 2023 Skyflow, Inc.
 import bus from 'framebus';
 import deepClone from '@core/libs/deep-clone';
 import uuid from '@core/libs/uuid';
-import properties from '@core/properties';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import {
@@ -55,6 +54,7 @@ import {
 } from '@core/validators';
 import { printLog, parameterizedString } from '@core/utils/logs-helper';
 import { ElementGroup } from '@core/external/collect/collect-container';
+import { getIframeOrigin } from '@core/helpers';
 
 export interface ComposableElementGroup extends ElementGroup {
   styles: InputStyles;
@@ -241,21 +241,15 @@ abstract class CoreComposableCollectContainer<
   // constructor, so it is a prototype method (available during super()).
   protected registerReadyListener(): void {
     this.updateListeners();
+    // Only this instance's frames may signal readiness. Nothing is sent back:
+    // the frame builds its client per request from clientConfig, so a reply here
+    // could only ever go to a forged sender.
     bus
-      // .target(properties.IFRAME_SECURE_ORIGIN)
-      .on(ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CONTAINER + this.containerId, (data, callback) => {
+      .target(getIframeOrigin(this.metaData))
+      .on(ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CONTAINER + this.containerId, () => {
         printLog(parameterizedString(logs.infoLogs.INITIALIZE_COMPOSABLE_CLIENT, CLASS_NAME),
           MessageType.LOG,
           this.context.logLevel);
-        // The controller-frame emit no longer passes a reply callback (the frame
-        // builds its client per-request from clientConfig), so guard before calling
-        // it — otherwise `callback(...)` throws "callback is not a function".
-        if (typeof callback === 'function') {
-          callback({
-            client: this.metaData.clientJSON,
-            context: this.context,
-          });
-        }
         this.isComposableFrameReady = true;
       });
   }
@@ -316,7 +310,7 @@ abstract class CoreComposableCollectContainer<
         reject(err);
       });
       window.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+        if (event?.origin === getIframeOrigin(this.metaData)) {
           if (event?.data?.type
               === ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_CALL_RESPONSE + this.containerId) {
             const data = event.data.data;

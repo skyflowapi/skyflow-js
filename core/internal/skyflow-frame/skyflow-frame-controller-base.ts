@@ -133,6 +133,7 @@ abstract class CoreSkyflowFrameController<
   // ---- common wiring (implemented once in core) ----
   protected registerPushEventListener(): void {
     bus
+      .target(this.clientDomain)
       .on(
         ELEMENT_EVENTS_TO_IFRAME.PUSH_EVENT + this.clientId,
         (data: any) => {

@@ -15,7 +15,6 @@ Copyright (c) 2023 Skyflow, Inc.
 //                                  { error } full-failure to SkyflowFlowDBError.
 // create() stays in each package subclass — its typed input and the returned
 // (renderFile-bearing) element are part of the public API surface.
-import properties from '@core/properties';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import uuid from '@core/libs/uuid';
@@ -36,7 +35,7 @@ import {
   IRevealResponseBase,
 } from '@core/types';
 import { printLog, parameterizedString } from '@core/utils/logs-helper';
-import { formatRevealElementOptions } from '@core/helpers';
+import { formatRevealElementOptions, getIframeOrigin } from '@core/helpers';
 import { validateInitConfig, validateInputFormatOptions } from '@core/validators';
 
 abstract class CoreComposableRevealContainer<
@@ -136,7 +135,8 @@ abstract class CoreComposableRevealContainer<
 
   protected registerReadyListener(): void {
     window.addEventListener('message', (event) => {
-      if (event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
+      if (event.origin === getIframeOrigin(this.metaData)
+        && event.data.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
                   + this.containerId) {
         this.isComposableFrameReady = true;
       }
@@ -192,7 +192,7 @@ abstract class CoreComposableRevealContainer<
             );
 
             window?.addEventListener('message', (event) => {
-              if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+              if (event?.origin === getIframeOrigin(this.metaData)) {
                 if (event?.data?.type
                  === ELEMENT_EVENTS_TO_IFRAME.REVEAL_RESPONSE_READY + this.containerId) {
                   this.handleRevealResponse(event?.data?.data, resolve, reject);
@@ -237,7 +237,7 @@ abstract class CoreComposableRevealContainer<
             MessageType.LOG,
             this.context.logLevel);
           window.addEventListener('message', (messagEevent) => {
-            if (messagEevent?.origin === properties.IFRAME_SECURE_ORIGIN) {
+            if (messagEevent?.origin === getIframeOrigin(this.metaData)) {
               if (messagEevent?.data?.type === ELEMENT_EVENTS_TO_CLIENT.MOUNTED
                   + this.containerId) {
                 this.emitEvent(
@@ -257,7 +257,7 @@ abstract class CoreComposableRevealContainer<
                   },
                 );
                 window.addEventListener('message', (event) => {
-                  if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+                  if (event?.origin === getIframeOrigin(this.metaData)) {
                     if (event?.data?.type
                === ELEMENT_EVENTS_TO_IFRAME.REVEAL_RESPONSE_READY + this.containerId) {
                       this.handleRevealResponse(event?.data?.data, resolve, reject);

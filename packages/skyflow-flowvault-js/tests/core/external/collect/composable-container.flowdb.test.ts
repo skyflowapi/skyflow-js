@@ -173,21 +173,28 @@ describe('flowDB composable collect container', () => {
     expect(container).toBeInstanceOf(ComposableContainer);
   });
 
-  // The controller-frame emit (frame-element-init) no longer passes a reply
-  // callback, so the ready listener must not assume `callback` is a function —
-  // otherwise it throws "callback is not a function" on init.
-  it('registerReadyListener: tolerates a controller emit with no reply callback', () => {
-    const onSpy = jest.spyOn(bus, 'on');
-    // uuid is mocked to a constant, so all test containers share the event name;
-    // clear so mock.calls only holds this container's registrations.
-    onSpy.mockClear();
-    const container = new ComposableContainer(metaData, context, { layout: [1] });
+  // The ready handshake only accepts this instance's frame origin, and it never
+  // replies: the legitimate emitter (frame-element-init) sends no reply callback,
+  // so a reply could only go to a forged sender (SK-3348).
+  it('registerReadyListener: pinned to the frame origin and never replies', () => {
+    const readyOn = jest.fn();
+    targetSpy.mockClear();
+    targetSpy.mockReturnValue({ on: readyOn, emit: jest.fn(), off: jest.fn() });
+    const frameOrigin = 'https://frames.example.com';
+    const container = new ComposableContainer(
+      { ...metaData, iframeTarget: { origin: frameOrigin, site: `${frameOrigin}/index.html` } },
+      context,
+      { layout: [1] },
+    );
     const readyEvent = `COMPOSABLE_CONTAINER${(container as any).containerId}`;
-    const readyCall = onSpy.mock.calls.find(([event]) => event === readyEvent);
-    expect(readyCall).toBeDefined();
-    const readyHandler = readyCall![1];
-    // 3rd arg (reply callback) omitted by the emitter -> callback is undefined
+    const readyIndex = readyOn.mock.calls.findIndex(([event]) => event === readyEvent);
+    expect(readyIndex).toBeGreaterThanOrEqual(0);
+    expect(targetSpy.mock.calls[readyIndex][0]).toBe(frameOrigin);
+    const readyHandler = readyOn.mock.calls[readyIndex][1];
+    const reply = jest.fn();
+    expect(() => readyHandler({}, reply)).not.toThrow();
     expect(() => readyHandler({}, undefined)).not.toThrow();
+    expect(reply).not.toHaveBeenCalled();
     expect((container as any).isComposableFrameReady).toBe(true);
   });
 

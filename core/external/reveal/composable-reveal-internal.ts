@@ -15,7 +15,6 @@ import {
   COMPOSABLE_REVEAL,
   CUSTOM_ERROR_MESSAGES,
 } from '@core/constants';
-import properties from '@core/properties';
 import SkyflowElement from '@core/external/common/skyflow-element';
 import SkyflowError from '@core/errors';
 import {
@@ -26,7 +25,7 @@ import IFrame from '@core/external/common/iframe';
 import {
   Context, ErrorType, IRevealElementOptions, ICoreMetadata, RevealContainerProps,
 } from '@core/types';
-import { formatRevealElementOptions } from '@core/helpers';
+import { formatRevealElementOptions, getIframeOrigin } from '@core/helpers';
 
 // Shared composable reveal-internal element base. Holds the iframe/mount/update/
 // altText DOM+bus machinery common to both SDKs. Generic over the reveal-input
@@ -87,12 +86,15 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
 
     this.#readyToMount = true;
 
-    bus?.on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe?.name, (data) => {
-      this.#iframe?.setIframeHeight(data?.height);
-    });
+    bus
+      .target(getIframeOrigin(this.metaData))
+      .on(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe?.name, (data) => {
+        this.#iframe?.setIframeHeight(data?.height);
+      });
 
     window?.addEventListener('message', (event) => {
-      if (event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK + this.#iframe?.name) {
+      if (event?.origin === getIframeOrigin(this.metaData)
+        && event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.HEIGHT_CALLBACK + this.#iframe?.name) {
         this.#iframe?.setIframeHeight(event?.data?.data?.height);
       }
     });
@@ -118,7 +120,8 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
         row?.elements?.forEach((element: any, elementIndex: number) => {
           if (!element?.name) return;
           window?.addEventListener('message', (event) => {
-            if (event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
+            if (event?.origin === getIframeOrigin(this.metaData)
+              && event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
                         + element?.name) {
               this.isComposableFrameReady = true;
             }
@@ -179,7 +182,7 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
                 {
                   name: ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe.name,
                 },
-                properties.IFRAME_SECURE_ORIGIN,
+                getIframeOrigin(this.metaData),
               );
             }
           }
@@ -192,7 +195,7 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
       this.metaData?.clientJSON?.config?.options?.trackMetrics
       && this.metaData.clientJSON.config?.options?.trackingKey
     ) {
-      pushElementEventWithTimeout(this.#elementId);
+      pushElementEventWithTimeout(this.#elementId, getIframeOrigin(this.metaData));
     }
 
     if (typeof domElementSelector === 'string') {
@@ -215,12 +218,12 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
         }),
       });
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.#iframe.name, () => {
           this.#isMounted = true;
           if (this.#recordData.skyflowID) {
             bus
-            // .target(location.origin)
+              .target(window.location.origin)
               .emit(
                 ELEMENT_EVENTS_TO_CONTAINER.ELEMENT_MOUNTED + this.containerId,
                 {
@@ -232,7 +235,7 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
             updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.MOUNTED);
           } else {
             bus
-            // .target(location.origin)
+              .target(window.location.origin)
               .emit(
                 ELEMENT_EVENTS_TO_CONTAINER.ELEMENT_MOUNTED + this.containerId,
                 {
@@ -244,10 +247,12 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
             updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.MOUNTED);
           }
           if (Object.prototype.hasOwnProperty.call(this.#recordData, 'skyflowID')) {
-            bus.emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe.name,
-              {}, (payload:any) => {
-                this.#iframe.setIframeHeight(payload.height);
-              });
+            bus
+              .target(getIframeOrigin(this.metaData))
+              .emit(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe.name,
+                {}, (payload:any) => {
+                  this.#iframe.setIframeHeight(payload.height);
+                });
           }
         });
       updateMetricObjectValue(this.#elementId, METRIC_TYPES.EVENTS_KEY, EVENT_TYPES.READY);
@@ -274,13 +279,13 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
       iframe?.contentWindow?.postMessage({
         name: eventName,
         ...option,
-      }, properties?.IFRAME_SECURE_ORIGIN);
+      }, getIframeOrigin(this.metaData));
     } else {
       const iframe = document?.getElementById(this.#iframe?.name) as HTMLIFrameElement;
       iframe?.contentWindow?.postMessage({
         name: eventName,
         ...option,
-      }, properties?.IFRAME_SECURE_ORIGIN);
+      }, getIframeOrigin(this.metaData));
     }
   };
 
@@ -340,7 +345,8 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
       );
     } else {
       window.addEventListener('message', (event) => {
-        if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
+        if (event.origin === getIframeOrigin(this.metaData)
+          && event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
                   + record?.name) {
           this.emitEvent(
             ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + record?.name,
@@ -381,7 +387,8 @@ class ComposableRevealInternalElement<TInput> extends SkyflowElement {
       );
     } else {
       window.addEventListener('message', (event) => {
-        if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
+        if (event.origin === getIframeOrigin(this.metaData)
+          && event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
                   + record?.name) {
           this.emitEvent(
             ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + record.name,

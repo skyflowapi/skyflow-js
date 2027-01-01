@@ -11,11 +11,11 @@ import {
   REVEAL_TYPES,
 } from '@core/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import {
   Context, ICoreMetadata, RevealContainerProps,
 } from '@core/types';
 import CoreComposableRevealInternalElement from '@core/external/reveal/composable-reveal-internal';
+import { getIframeOrigin } from '@core/helpers';
 import {
   MessageType, RenderFileResponse, IRenderOptions,
 } from '../../utils/common';
@@ -104,7 +104,7 @@ class ComposableRevealInternalElement
         },
       );
       window?.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+        if (event?.origin === getIframeOrigin(this.metaData)) {
           if (event?.data
             && event?.data?.type === ELEMENT_EVENTS_TO_IFRAME.REVEAL_CALL_RESPONSE
      + recordData.name) {
@@ -158,7 +158,8 @@ class ComposableRevealInternalElement
           this.sendRenderFileCall(recordData, altText, renderOptions, resolve, reject);
         } else {
           window.addEventListener('message', (event) => {
-            if (event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
+            if (event.origin === getIframeOrigin(this.metaData)
+              && event.data.type === ELEMENT_EVENTS_TO_IFRAME.RENDER_MOUNTED
                     + recordData?.name) {
               this.markMounted();
               this.sendRenderFileCall(recordData, altText, renderOptions, resolve, reject);

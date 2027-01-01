@@ -206,7 +206,9 @@ describe('FrameElementInit Additional Test Cases', () => {
   
       FrameElementInit.startFrameElement();
   
-      expect(onSpy).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function));
+      // The HEIGHT listener only accepts the merchant page's origin.
+      expect(targetSpy).toHaveBeenCalledWith('http://localhost.com');
+      expect(on).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id, expect.any(Function));
 
       bus.emit(ELEMENT_EVENTS_TO_IFRAME.FOCUS);
       expect(emitSpy).toHaveBeenCalledWith(ELEMENT_EVENTS_TO_IFRAME.FOCUS);
@@ -441,8 +443,9 @@ describe('FrameElementInit Additional Test Cases', () => {
 
         FrameElementInit.startFrameElement();
 
-        // Verify HEIGHT listener is registered
-        expect(onSpy).toHaveBeenCalledWith(
+        // Verify HEIGHT listener is registered, pinned to the merchant page's origin
+        expect(targetSpy).toHaveBeenCalledWith('http://localhost.com');
+        expect(on).toHaveBeenCalledWith(
             ELEMENT_EVENTS_TO_CLIENT.HEIGHT + id,
             expect.any(Function)
         );

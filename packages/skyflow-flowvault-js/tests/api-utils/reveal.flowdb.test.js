@@ -482,7 +482,8 @@ describe('fetchRecordsByTokenIdFlowDB', () => {
     });
 
     const result = await fetchRecordsByTokenIdFlowDB([{ token: 'token1' }], client);
-    expect(getAccessToken).toHaveBeenCalledWith('');
+    // No uuid and no clientDomain in metaData: both are passed through as given.
+    expect(getAccessToken).toHaveBeenCalledWith('', undefined);
     expect(result).toEqual({ records: [{ token: 'token1', value: 'val1', httpCode: 200 }] });
   });
 });

@@ -192,9 +192,9 @@ describe("Reveal Container Class", () => {
     });
     const eventName1 = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY+mockUuid
 
-    const onCbName1 = on.mock.calls[1][0];
+    const onCbName1 = on.mock.calls[2][0];
     expect(onCbName1).toBe(eventName1);
-    const onCb1 = on.mock.calls[1][1];
+    const onCb1 = on.mock.calls[2][1];
     onCb1({}, jest.fn());
     const emitEventName = emitSpy.mock.calls[1][0];
     const emitCb = emitSpy.mock.calls[1][2];
@@ -220,9 +220,9 @@ describe("Reveal Container Class", () => {
     const onCb = on.mock.calls[0][1];
     onCb(data);
     const frameEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + mockUuid
-    const onframeEvent = on.mock.calls[1][0];
+    const onframeEvent = on.mock.calls[2][0];
     expect(frameEventName).toBe(onframeEvent);
-    const onCbFrame = on.mock.calls[1][1];
+    const onCbFrame = on.mock.calls[2][1];
     onCbFrame({});
 
     const emitEventName = emitSpy.mock.calls[1][0];
@@ -255,9 +255,9 @@ describe("Reveal Container Class", () => {
     });
     const eventName1 = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY+mockUuid
 
-    const onCbName1 = on.mock.calls[1][0];
+    const onCbName1 = on.mock.calls[2][0];
     expect(onCbName1).toBe(eventName1);
-    const onCb1 = on.mock.calls[1][1];
+    const onCb1 = on.mock.calls[2][1];
     onCb1({}, jest.fn());
 
     const emitEventName = emitSpy.mock.calls[1][0];
@@ -288,9 +288,9 @@ describe("Reveal Container Class", () => {
     }).catch(error => console.log('error is here', error));
 
     const eventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY+mockUuid
-    const onCbName = on.mock.calls[1][0];
+    const onCbName = on.mock.calls[2][0];
     expect(onCbName).toBe(eventName);
-    const onCb = on.mock.calls[1][1];
+    const onCb = on.mock.calls[2][1];
     onCb({}, jest.fn());
     bus.emit(eventName,data);
     const emitEventName = emitSpy.mock.calls[1][0];
@@ -319,9 +319,9 @@ describe("Reveal Container Class", () => {
     onCb(data);
     testRevealContainer.reveal();
     const frameEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + mockUuid
-    const onframeEvent = on.mock.calls[1][0];
+    const onframeEvent = on.mock.calls[2][0];
     expect(frameEventName).toBe(onframeEvent);
-    const onCbFrame = on.mock.calls[1][1];
+    const onCbFrame = on.mock.calls[2][1];
     onCbFrame({});
     const emitEventName = emitSpy.mock.calls[1][0];
     const emitCb = emitSpy.mock.calls[1][2];
@@ -350,9 +350,9 @@ describe("Reveal Container Class", () => {
     onCb(data);
 
     const frameEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + mockUuid
-    const onframeEvent = on.mock.calls[1][0];
+    const onframeEvent = on.mock.calls[2][0];
     expect(frameEventName).toBe(onframeEvent);
-    const onCbFrame = on.mock.calls[1][1];
+    const onCbFrame = on.mock.calls[2][1];
     onCbFrame({});
 
     const emitEventName = emitSpy.mock.calls[1][0];
@@ -380,9 +380,9 @@ describe("Reveal Container Class", () => {
     const onCb = on.mock.calls[0][1];
     onCb(data);
     const frameEventName = ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + mockUuid
-    const onframeEvent = on.mock.calls[1][0];
+    const onframeEvent = on.mock.calls[2][0];
     expect(frameEventName).toBe(onframeEvent);
-    const onCbFrame = on.mock.calls[1][1];
+    const onCbFrame = on.mock.calls[2][1];
     onCbFrame({});
 
     const emitEventName = emitSpy.mock.calls[1][0];
@@ -505,9 +505,9 @@ describe("Reveal Container Class", () => {
   //   element.metaData = clientData
   //   const eventName = ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY  + mockUuid
   //   bus.emit(eventName,data);
-  //   const onCbName = on.mock.calls[1][0];
+  //   const onCbName = on.mock.calls[2][0];
   //   expect(onCbName).toBe(eventName);
-  //   const onCb = on.mock.calls[1][1];
+  //   const onCb = on.mock.calls[2][1];
   //   onCb(data);
 
 
