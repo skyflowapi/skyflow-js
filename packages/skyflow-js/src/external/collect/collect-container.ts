@@ -14,12 +14,12 @@ import {
   ELEMENT_EVENTS_TO_IFRAME,
   COLLECT_TYPES,
 } from '@core/constants';
-import properties from '@core/properties';
 import SkyflowError from '@core/errors';
 import { MessageType, VariantCollectAdapter } from '@core/types';
 import CoreCollectContainer, {
   ICollectElementBase,
 } from '@core/external/collect/collect-container';
+import { getIframeOrigin } from '@core/helpers';
 import collectVariant from './collect-variant';
 import { printLog, parameterizedString } from '../../utils/logs-helper';
 import { validateCollectElementInput, validateInitConfig } from '../../utils/validators';
@@ -116,7 +116,7 @@ CollectElementInput, CollectElementOptions
     }
     return new Promise((resolve, reject) => {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + this.containerId, () => {
           try {
             validateInitConfig(this.metaData.clientJSON.config);

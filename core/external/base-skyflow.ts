@@ -41,7 +41,6 @@ import {
   SDK_VERSION_KEY,
   SESSION_ID,
 } from '@core/constants';
-import properties from '@core/properties';
 import logs from '@core/utils/logs';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import SkyflowError from '@core/errors';
@@ -52,7 +51,7 @@ import CoreRevealContainer from '@core/external/reveal/reveal-container';
 import CoreComposableCollectContainer from '@core/external/collect/composable-collect-container';
 import CoreComposableRevealContainer from '@core/external/reveal/composable-reveal-container';
 import type CoreRevealElement from '@core/external/reveal/reveal-element';
-import { checkAndSetForCustomUrl, formatVaultURL } from '@core/helpers';
+import { resolveIframeTarget, formatVaultURL } from '@core/helpers';
 import { validateComposableContainerOptions } from '@core/validators';
 import { printLog, parameterizedString, getStoredSdkVersion } from '@core/utils/logs-helper';
 import {
@@ -69,6 +68,7 @@ import {
   ICollectOptionsBase,
   ICollectResponseBase,
   ICoreMetadata,
+  IframeTarget,
   IRevealInputBase,
   IRevealOptionsBase,
   IRevealResponseBase,
@@ -80,6 +80,10 @@ import {
 } from '@core/types';
 
 const CLASS_NAME = 'Skyflow';
+
+// Set once any init on the page passes `customElementsURL`; only used to warn
+// when a later init leaves it out. Never used to pick a frame location.
+let customElementsURLSet = false;
 
 // The container-generic bounds each subclass must satisfy, extracted to named
 // aliases so the class header stays readable and the marker lists live in one
@@ -137,7 +141,12 @@ abstract class BaseSkyflow<
 
   protected env: Env;
 
+  // This instance's element-frame location and trusted origin. Per instance, so
+  // a `customElementsURL` on one `init` never changes another instance's frames.
+  protected iframeTarget: IframeTarget;
+
   constructor(config: ISkyflow) {
+    this.iframeTarget = resolveIframeTarget(config);
     const localSDKversion = getStoredSdkVersion();
     this.metadata[SDK_VERSION_KEY] = localSDKversion;
     this.metadata[SESSION_ID] = uuid();
@@ -156,6 +165,7 @@ abstract class BaseSkyflow<
     this.skyflowContainer = this.instantiateSkyflowContainer(
       this.client,
       { logLevel: this.logLevel, env: this.env },
+      this.iframeTarget,
     );
 
     const cb = (data, callback: Function) => {
@@ -200,7 +210,7 @@ abstract class BaseSkyflow<
     };
 
     bus
-      .target(properties.IFRAME_SECURE_ORIGIN)
+      .target(this.iframeTarget.origin)
       .on(ELEMENT_EVENTS_TO_IFRAME.GET_BEARER_TOKEN + this.#uuid, cb);
     printLog(parameterizedString(logs.infoLogs.BEARER_TOKEN_LISTENER, CLASS_NAME), MessageType.LOG,
       this.logLevel);
@@ -217,7 +227,14 @@ abstract class BaseSkyflow<
   // is not assignable to the `new (...) => T` bound.
   static init<T>(this: new (config: ISkyflow) => T, config: ISkyflow): T {
     const logLevel = config?.options?.logLevel || LogLevel.ERROR;
-    checkAndSetForCustomUrl(config);
+    // Before SK-3373 a `customElementsURL` on one init leaked into every later
+    // init. It is now per instance, so warn a page that relied on that.
+    if (config?.options?.customElementsURL) {
+      customElementsURLSet = true;
+    } else if (customElementsURLSet) {
+      printLog(parameterizedString(logs.warnLogs.CUSTOM_ELEMENTS_URL_NOT_SET, CLASS_NAME),
+        MessageType.WARN, logLevel);
+    }
     printLog(parameterizedString(logs.infoLogs.INITIALIZE_CLIENT, CLASS_NAME), MessageType.LOG,
       logLevel);
 
@@ -276,6 +293,7 @@ abstract class BaseSkyflow<
   protected abstract instantiateSkyflowContainer(
     client: Client,
     context: Context,
+    iframeTarget: IframeTarget,
   ): TSkyflowContainer;
 
   protected abstract createCollectContainer(
@@ -310,6 +328,7 @@ abstract class BaseSkyflow<
     containerType: type,
     skyflowContainer: this.skyflowContainer,
     getSkyflowBearerToken: this.getSkyflowBearerToken,
+    iframeTarget: this.iframeTarget,
   });
 
   #context = (): Context => ({ logLevel: this.logLevel, env: this.env });

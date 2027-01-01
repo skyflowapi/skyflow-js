@@ -25,7 +25,6 @@ import {
 } from '@core/constants';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import SkyflowElement from '@core/external/common/skyflow-element';
 import SkyflowError from '@core/errors';
 import {
@@ -45,6 +44,7 @@ import {
 import {
   formatFrameNameToId,
   getReturnValue,
+  getIframeOrigin,
 } from '@core/helpers';
 import {
   ICollectElementUpdateOptionsBase,
@@ -240,7 +240,7 @@ class CollectElement<
                 {
                   name: ELEMENT_EVENTS_TO_CLIENT.HEIGHT + this.#iframe.name,
                 },
-                properties.IFRAME_SECURE_ORIGIN,
+                getIframeOrigin(this.#metaData),
               );
             }
           }

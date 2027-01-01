@@ -96,8 +96,8 @@ export const getMetaObject = metricsHelper.getMetaObject;
 // Re-bound from @core/helpers (definition moved there so the shared
 // @core/external/base-skyflow init path can reach it, and so both SDKs share one
 // copy). Bound as a local const — not `export … from` — so jest.spyOn(helpers,
-// 'checkAndSetForCustomUrl') still hooks it.
-export const checkAndSetForCustomUrl = coreHelpers.checkAndSetForCustomUrl;
+// 'resolveIframeTarget') still hooks it.
+export const resolveIframeTarget = coreHelpers.resolveIframeTarget;
 
 export const generateUploadFileName = (fileName:string) => {
   const fileExtentsion = fileName?.split('.')?.pop() || '';

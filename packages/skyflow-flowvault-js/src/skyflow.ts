@@ -21,6 +21,7 @@ import {
   ContainerOptions,
   ContainerType,
   Context,
+  IframeTarget,
   ICoreMetadata,
   ISkyflow,
   SkyflowConfigOptions,
@@ -50,8 +51,12 @@ ComposableRevealContainer
   // is called from the base constructor, before subclass fields initialize.
 
   // eslint-disable-next-line class-methods-use-this
-  protected instantiateSkyflowContainer(client: Client, context: Context): SkyflowContainer {
-    return new SkyflowContainer(client, context);
+  protected instantiateSkyflowContainer(
+    client: Client,
+    context: Context,
+    iframeTarget: IframeTarget,
+  ): SkyflowContainer {
+    return new SkyflowContainer(client, context, iframeTarget);
   }
 
   // eslint-disable-next-line class-methods-use-this

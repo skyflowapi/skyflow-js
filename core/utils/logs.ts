@@ -348,6 +348,7 @@ const logs = {
     SIGNED_TOKEN_DECODE_FAILED: 'Failed to decode the signed token. Please check the signed token and try again.',
   },
   warnLogs: {
+    CUSTOM_ELEMENTS_URL_NOT_SET: '%s1 - customElementsURL is not set on this init, so its elements load the default Skyflow frames. An earlier init set customElementsURL, and it applies only to that instance. Pass customElementsURL to every init that needs it.',
     INVALID_RENDER_OPTION_IGNORED: "Ignoring invalid renderFile() option '%s1'. Using its default value.",
     INVALID_EXPIRATION_DATE_FORMAT: 'EXPIRATION_DATE format must be in one of %s1, the format is set to default MM/YY',
     INVALID_EXPIRATION_YEAR_FORMAT: 'EXPIRATION_YEAR format must be in one of %s1, the format is set to default YY',

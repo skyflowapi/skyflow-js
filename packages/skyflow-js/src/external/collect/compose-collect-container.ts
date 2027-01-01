@@ -8,7 +8,6 @@ Copyright (c) 2023 Skyflow, Inc.
 // package-only surface — create() (its typed CollectElementInput and returned
 // ComposableElement) and the file-upload pieces (registerElementListeners +
 // uploadFiles) that privacyDB supports and flowDB does not.
-import properties from '@core/properties';
 import SKYFLOW_ERROR_CODE from '@core/utils/constants';
 import logs from '@core/utils/logs';
 import {
@@ -19,6 +18,7 @@ import CoreComposableCollectContainer from '@core/external/collect/composable-co
 import SkyflowError from '@core/errors';
 import Client from '@core/client';
 import { VariantCollectAdapter } from '@core/types';
+import { getIframeOrigin } from '@core/helpers';
 import collectVariant from './collect-variant';
 import {
   MessageType,
@@ -123,7 +123,7 @@ ICollectOptions, CollectResponse, CollectElementInput, CollectElementOptions
           errorMessages: this.customErrorMessages,
         });
         window.addEventListener('message', (event) => {
-          if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+          if (event?.origin === getIframeOrigin(this.metaData)) {
             if (event.data?.type
               === ELEMENT_EVENTS_TO_IFRAME.COMPOSABLE_FILE_CALL_RESPONSE + this.containerId) {
               const data = event.data.data;

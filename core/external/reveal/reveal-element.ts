@@ -17,7 +17,6 @@ import {
   EVENT_TYPES,
   CUSTOM_ERROR_MESSAGES,
 } from '@core/constants';
-import properties from '@core/properties';
 import SkyflowElement from '@core/external/common/skyflow-element';
 import SkyflowError from '@core/errors';
 import {
@@ -29,7 +28,7 @@ import IFrame from '@core/external/common/iframe';
 import {
   Context, ErrorType, IRevealElementOptions, ICoreMetadata, RevealContainerProps,
 } from '@core/types';
-import { formatRevealElementOptions } from '@core/helpers';
+import { formatRevealElementOptions, getIframeOrigin } from '@core/helpers';
 
 // Shared reveal-element base. Holds the iframe/mount/update/error DOM+bus
 // machinery common to both SDKs. Generic over the reveal-input shape (`TInput`)
@@ -134,7 +133,7 @@ class RevealElement<TInput> extends SkyflowElement {
         }),
       });
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           if (this.recordData.skyflowID) {
@@ -204,7 +203,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
             name: this.iframe.name,
@@ -225,7 +224,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
@@ -246,7 +245,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_SET_ERROR + this.iframe.name, {
@@ -267,7 +266,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
@@ -288,7 +287,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
@@ -313,7 +312,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {
@@ -348,7 +347,7 @@ class RevealElement<TInput> extends SkyflowElement {
       });
     } else {
       bus
-        .target(properties.IFRAME_SECURE_ORIGIN)
+        .target(getIframeOrigin(this.metaData))
         .on(ELEMENT_EVENTS_TO_CLIENT.MOUNTED + this.iframe.name, () => {
           this.#isMounted = true;
           bus.emit(ELEMENT_EVENTS_TO_IFRAME.REVEAL_ELEMENT_UPDATE_OPTIONS + this.iframe.name, {

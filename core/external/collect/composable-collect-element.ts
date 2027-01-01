@@ -17,13 +17,13 @@ import {
   AnyElementType,
 } from '@core/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import SkyflowError from '@core/errors';
 import { formatValidations } from '@core/libs/element-options';
 import {
   ICollectElementUpdateOptionsBase, EventName, MessageType, MetaData, ContainerType, Context,
 } from '@core/types';
 import { printLog } from '@core/utils/logs-helper';
+import { getIframeOrigin } from '@core/helpers';
 
 // Generic over the update-options type so each package binds its own identity
 // keys (privacyDB `table`/`skyflowID` vs flowDB `tableName`/`skyflowId`) onto
@@ -154,7 +154,7 @@ class ComposableElement<
         }
       });
       window.addEventListener('message', (event) => {
-        if (event?.origin === properties.IFRAME_SECURE_ORIGIN) {
+        if (event?.origin === getIframeOrigin(this.#metaData)) {
           if (event?.data?.type === `${ELEMENT_EVENTS_TO_IFRAME.MULTIPLE_UPLOAD_FILES_RESPONSE}:${this.#elementName}`) {
             if (event?.data?.data?.errorResponse || event?.data?.data?.error) {
               printLog(`${event?.data?.data.errorResponse || event?.data?.data.error}`, MessageType.ERROR, this.#context.logLevel);

@@ -13,7 +13,7 @@ import iframer, {
   setAttributes,
   setStyles,
 } from '@core/iframe-libs/iframer';
-import properties from '@core/properties';
+import { getDefaultIframeTarget } from '@core/helpers';
 import {
   CONTROLLER_STYLES,
   ELEMENT_EVENTS_TO_IFRAME,
@@ -22,7 +22,7 @@ import {
 import logs from '@core/utils/logs';
 import Client from '@core/client';
 import { printLog, parameterizedString } from '@core/utils/logs-helper';
-import { Context, MessageType } from '@core/types';
+import { Context, IframeTarget, MessageType } from '@core/types';
 
 const CLASS_NAME = 'SkyflowContainer';
 class SkyflowContainer {
@@ -34,8 +34,11 @@ class SkyflowContainer {
 
   protected context: Context;
 
-  constructor(client: Client, context: Context) {
+  protected iframeTarget: IframeTarget;
+
+  constructor(client: Client, context: Context, iframeTarget?: IframeTarget) {
     this.client = client;
+    this.iframeTarget = iframeTarget || getDefaultIframeTarget();
     this.containerId = this.client.toJSON()?.metaData?.uuid || '';
     this.context = context;
     const clientDomain = window.location.origin || '';
@@ -44,12 +47,12 @@ class SkyflowContainer {
       referrer: clientDomain,
     });
     setAttributes(iframe, {
-      src: getIframeSrc(),
+      src: getIframeSrc(this.iframeTarget.site),
     });
     setStyles(iframe, { ...CONTROLLER_STYLES });
     document.body.append(iframe);
     bus
-      .target(properties.IFRAME_SECURE_ORIGIN)
+      .target(this.iframeTarget.origin)
       .on(ELEMENT_EVENTS_TO_IFRAME.PUREJS_FRAME_READY + this.containerId, (data, callback) => {
         printLog(parameterizedString(logs.infoLogs.CAPTURE_PUREJS_FRAME, CLASS_NAME),
           MessageType.LOG,

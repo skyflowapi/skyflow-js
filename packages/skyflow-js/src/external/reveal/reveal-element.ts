@@ -12,8 +12,8 @@ import {
   REVEAL_TYPES,
 } from '@core/constants';
 import logs from '@core/utils/logs';
-import properties from '@core/properties';
 import CoreRevealElement from '@core/external/reveal/reveal-element';
+import { getIframeOrigin } from '@core/helpers';
 import {
   MessageType, RenderFileResponse,
 } from '../../utils/common';
@@ -36,7 +36,7 @@ class RevealElement extends CoreRevealElement<IRevealElementInput> {
     loglevel: any,
   ): void {
     bus
-      .target(properties.IFRAME_SECURE_ORIGIN)
+      .target(getIframeOrigin(this.metaData))
       .emit(
         ELEMENT_EVENTS_TO_IFRAME.REVEAL_CALL_REQUESTS + this.metaData.uuid,
         {
@@ -91,7 +91,7 @@ class RevealElement extends CoreRevealElement<IRevealElementInput> {
           this.emitRenderFileRequest(resolve, reject, altText, loglevel);
         } else {
           bus
-            .target(properties.IFRAME_SECURE_ORIGIN)
+            .target(getIframeOrigin(this.metaData))
             .on(
               ELEMENT_EVENTS_TO_IFRAME.SKYFLOW_FRAME_CONTROLLER_READY + this.metaData.uuid,
               () => {

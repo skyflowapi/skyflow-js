@@ -44,7 +44,9 @@ export default (options = {}) => {
   return iframe;
 };
 
-export const getIframeSrc = () => properties.IFRAME_SECURE_SITE;
+// `site` is the calling instance's frame URL (see IframeTarget); without one,
+// the build-time default.
+export const getIframeSrc = (site?: string) => site || properties.IFRAME_SECURE_SITE;
 
 export const setStyles = (element: HTMLElement, styles) => {
   // todo: allow limited styles
